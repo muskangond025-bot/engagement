@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 
 const footerVariants = {
@@ -14,7 +15,7 @@ const footerVariants = {
 };
 
 const footerItem = {
-  hidden: { opacity: 0, y: 16 },
+  hidden: { opacity: 0, y: 14 },
   show: {
     opacity: 1,
     y: 0,
@@ -33,10 +34,10 @@ function BotanicalSprig({ flip = false }: { flip?: boolean }) {
       height="44"
       fill="none"
       aria-hidden="true"
-      className="pointer-events-none absolute bottom-[16px] opacity-35"
+      className="pointer-events-none absolute bottom-[12px] z-[2] opacity-40"
       style={{
-        left: flip ? undefined : 12,
-        right: flip ? 12 : undefined,
+        left: flip ? undefined : 10,
+        right: flip ? 10 : undefined,
         transform: flip ? "scaleX(-1)" : undefined,
       }}
     >
@@ -68,45 +69,163 @@ function BotanicalSprig({ flip = false }: { flip?: boolean }) {
 }
 
 /**
- * Phase 8B: Traditional-themed footer with exact visual layout, typography,
- * icons, tile background, and corner sprigs — populated with safe fake/demo data.
+ * Phase 8B: Full-width hanging pink blossom & glowing lantern footer.
+ * - Garland stretches edge-to-edge (left to right) with natural breeze sway & lantern glow.
+ * - Keeps the exact compact footer height with crisp, unobstructed text readability
+ *   over a warm luxury sunlit ivory-blush gradient backdrop.
  */
 export function WeddingFooter() {
   return (
     <footer
       aria-label="Invitation Footer"
-      className="relative w-full overflow-hidden bg-[#FDFBF7] px-[24px] pb-[28px] pt-[36px] text-center"
+      className="relative flex min-h-[450px] w-full flex-col justify-end overflow-hidden border-t border-[#C5A059]/35 px-[20px] pb-[24px] pt-[175px] text-center"
       style={{
-        backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 30 Q15 15, 30 30 T59 30' stroke='rgba(43, 59, 37, 0.04)' stroke-width='1' fill='none' stroke-linecap='round'/%3E%3Cpath d='M30 1 Q45 15, 30 30 T30 59' stroke='rgba(43, 59, 37, 0.02)' stroke-width='1' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='15' cy='15' r='1.5' fill='rgba(216, 178, 110, 0.08)'/%3E%3Ccircle cx='45' cy='15' r='1.5' fill='rgba(216, 178, 110, 0.08)'/%3E%3Ccircle cx='15' cy='45' r='1.5' fill='rgba(216, 178, 110, 0.08)'/%3E%3Ccircle cx='45' cy='45' r='1.5' fill='rgba(216, 178, 110, 0.08)'/%3E%3Ccircle cx='30' cy='30' r='2' fill='rgba(216, 178, 110, 0.06)'/%3E%3C/svg%3E")`,
-        backgroundSize: "60px 60px",
+        backgroundColor: "#FCF6EE",
+        backgroundImage: `
+          url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 30 Q15 15, 30 30 T59 30' stroke='rgba(43, 59, 37, 0.045)' stroke-width='1' fill='none' stroke-linecap='round'/%3E%3Cpath d='M30 1 Q45 15, 30 30 T30 59' stroke='rgba(43, 59, 37, 0.025)' stroke-width='1' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='15' cy='15' r='1.5' fill='rgba(197, 160, 89, 0.14)'/%3E%3Ccircle cx='45' cy='15' r='1.5' fill='rgba(197, 160, 89, 0.14)'/%3E%3Ccircle cx='15' cy='45' r='1.5' fill='rgba(197, 160, 89, 0.14)'/%3E%3Ccircle cx='45' cy='45' r='1.5' fill='rgba(197, 160, 89, 0.14)'/%3E%3Ccircle cx='30' cy='30' r='2' fill='rgba(197, 160, 89, 0.10)'/%3E%3C/svg%3E"),
+          linear-gradient(180deg, #FDF6EE 0%, #FAF0E4 55%, #F4E4D4 100%)
+        `,
+        backgroundSize: "60px 60px, 100% 100%",
       }}
     >
-      {/* Subtle radial warm gold glow */}
+      {/* Subtle sunlit warm blush ambient bloom */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 z-0"
         style={{
           background:
-            "radial-gradient(ellipse 70% 60% at 50% 40%, rgba(216, 178, 110, 0.04) 0%, transparent 70%)",
+            "radial-gradient(ellipse 85% 65% at 50% 18%, rgba(255, 224, 214, 0.45) 0%, transparent 72%)",
         }}
       />
+
+      {/* Full unclipped edge-to-edge hanging floral & glowing lantern garland (native 1:1 ratio) */}
+      <motion.div
+        aria-hidden="true"
+        initial={{ opacity: 0, y: -8 }}
+        whileInView={{ opacity: 0.94, y: 0 }}
+        viewport={{ once: false, amount: 0.12 }}
+        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+        className="pointer-events-none absolute left-[-6%] top-[-14px] z-[1] w-[112%] select-none"
+      >
+        <motion.div
+          animate={{
+            rotate: [-1.2, 1.2, -1.2],
+            x: [-2.5, 2.5, -2.5],
+          }}
+          transition={{ duration: 6.4, repeat: Infinity, ease: "easeInOut" }}
+          style={{ transformOrigin: "top center" }}
+          className="relative aspect-square w-full"
+        >
+          <Image
+            src="/images/footer-lantern-garland.jpg"
+            alt="Full-width watercolor hanging pink flowers and glowing lanterns"
+            fill
+            unoptimized
+            sizes="(max-width: 1024px) 115vw, 540px"
+            className="object-contain object-top mix-blend-multiply"
+            style={{ filter: "contrast(1.06) saturate(1.12)" }}
+          />
+
+          {/* Flickering warm candlelight inside left lantern */}
+          <motion.span
+            animate={{
+              opacity: [0.38, 0.92, 0.46, 0.84, 0.38],
+              scale: [0.9, 1.22, 0.96, 1.15, 0.9],
+            }}
+            transition={{ duration: 3.1, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute left-[48.6%] top-[59%] h-[42px] w-[42px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(255,222,140,0.78) 0%, rgba(244,170,118,0.28) 52%, transparent 74%)",
+            }}
+          />
+
+          {/* Flickering warm candlelight inside right lantern */}
+          <motion.span
+            animate={{
+              opacity: [0.42, 0.95, 0.4, 0.88, 0.42],
+              scale: [0.94, 1.25, 0.95, 1.16, 0.94],
+            }}
+            transition={{
+              duration: 3.7,
+              delay: 0.5,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+            className="absolute left-[59.6%] top-[74.5%] h-[50px] w-[50px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(255,226,152,0.82) 0%, rgba(244,162,190,0.28) 52%, transparent 74%)",
+            }}
+          />
+        </motion.div>
+      </motion.div>
+
+      {/* Delicate floating gold stardust sparkles near blossoms */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[2] overflow-hidden"
+      >
+        {[
+          { left: "12%", top: "24%", delay: 0.2, duration: 2.8 },
+          { left: "86%", top: "28%", delay: 0.9, duration: 3.2 },
+          { left: "26%", top: "56%", delay: 1.4, duration: 2.9 },
+          { left: "78%", top: "62%", delay: 0.5, duration: 3.4 },
+        ].map((sp, i) => (
+          <motion.span
+            key={i}
+            style={{
+              position: "absolute",
+              left: sp.left,
+              top: sp.top,
+              fontSize: 9,
+              color: "#D9AE57",
+              textShadow: "0 0 8px rgba(235, 196, 114, 0.95)",
+              lineHeight: 1,
+            }}
+            animate={{
+              opacity: [0.15, 0.95, 0.15],
+              scale: [0.65, 1.25, 0.65],
+            }}
+            transition={{
+              duration: sp.duration,
+              delay: sp.delay,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+          >
+            ✦
+          </motion.span>
+        ))}
+      </div>
 
       {/* Corner botanical sprig ornaments */}
       <BotanicalSprig />
       <BotanicalSprig flip />
 
+      {/* Airy translucent glass veil — keeps full lantern/garland visible behind crisp text */}
       <motion.div
         variants={footerVariants}
         initial="hidden"
         whileInView="show"
-        viewport={{ once: false, amount: 0.25 }}
-        className="relative z-10 flex flex-col items-center"
+        viewport={{ once: false, amount: 0.2 }}
+        className="relative z-10 mx-auto flex max-w-[320px] flex-col items-center rounded-[24px] px-5 py-3.5"
+        style={{
+          background:
+            "radial-gradient(ellipse 92% 88% at 50% 50%, rgba(253, 249, 243, 0.36) 0%, rgba(253, 249, 243, 0.18) 58%, rgba(253, 249, 243, 0) 100%)",
+          backdropFilter: "blur(1px)",
+          WebkitBackdropFilter: "blur(1px)",
+        }}
       >
         {/* 1. Eyebrow */}
         <motion.p
           variants={footerItem}
-          className="mb-[6px] font-[family-name:var(--font-montserrat)] font-medium tracking-[0.22em] text-[#2B3B25]/65 uppercase"
-          style={{ fontSize: "clamp(9px, 2.6vw, 11px)" }}
+          className="mb-[5px] font-[family-name:var(--font-montserrat)] font-semibold tracking-[0.22em] text-[#2B3B25]/90 uppercase"
+          style={{
+            fontSize: "clamp(9px, 2.5vw, 10.5px)",
+            textShadow:
+              "0 1px 10px rgba(253, 249, 243, 0.92), 0 0 4px rgba(253, 249, 243, 0.85)",
+          }}
         >
           CRAFTED BY
         </motion.p>
@@ -115,21 +234,20 @@ export function WeddingFooter() {
         <motion.a
           variants={footerItem}
           href="#hero"
-          className="mb-[12px] flex flex-row items-center justify-center gap-[10px] no-underline"
+          className="mb-[10px] flex flex-row items-center justify-center gap-[10px] no-underline"
         >
           <div
             aria-hidden="true"
-            className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-full"
+            className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full shadow-[0_6px_14px_rgba(115,25,36,0.22)]"
             style={{
               background:
                 "radial-gradient(circle at 35% 35%, #8A2230 0%, #731924 72%, #501018 100%)",
             }}
           >
-            {/* Crisp heart-in-envelope line mark */}
             <svg
               viewBox="0 0 36 36"
-              width="34"
-              height="34"
+              width="32"
+              height="32"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
@@ -162,7 +280,11 @@ export function WeddingFooter() {
 
           <span
             className="font-[family-name:var(--font-script)] font-normal leading-none tracking-[0.02em] text-[#1E2B18]"
-            style={{ fontSize: "clamp(35px, 10vw, 40px)" }}
+            style={{
+              fontSize: "clamp(34px, 9.5vw, 39px)",
+              textShadow:
+                "0 1px 12px rgba(253, 249, 243, 0.95), 0 0 6px rgba(253, 249, 243, 0.85)",
+            }}
           >
             Velvet Vows
           </span>
@@ -171,30 +293,34 @@ export function WeddingFooter() {
         {/* 3. Two-Line Tagline */}
         <motion.p
           variants={footerItem}
-          className="mb-[14px] max-w-[260px] font-[family-name:var(--font-montserrat)] font-normal leading-[1.6] text-[#2B3B25]/65"
-          style={{ fontSize: "clamp(9.5px, 2.8vw, 12px)" }}
+          className="mb-[12px] max-w-[260px] font-[family-name:var(--font-montserrat)] font-medium leading-[1.58] text-[#2B3B25]/90"
+          style={{
+            fontSize: "clamp(9.5px, 2.7vw, 11.5px)",
+            textShadow:
+              "0 1px 10px rgba(253, 249, 243, 0.92), 0 0 4px rgba(253, 249, 243, 0.85)",
+          }}
         >
           Create Beautiful Digital Invitations.
           <br />
           Share Love. Share Moments.
         </motion.p>
 
-        {/* 4. Demo Social Icon Buttons (Instagram & WhatsApp) */}
+        {/* 4. Demo Social Icon Buttons */}
         <motion.div
           variants={footerItem}
-          className="mb-[16px] flex items-center justify-center gap-[14px]"
+          className="mb-[12px] flex items-center justify-center gap-[14px]"
         >
           <a
             href="https://instagram.com/velvetvows.example"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Instagram (demo)"
-            className="flex h-[40px] w-[40px] items-center justify-center rounded-full border-[1.5px] border-[#C5A880]/25 text-[#2B3B25]/65 transition-[border-color,background] duration-200 hover:border-[#C5A880]/50 hover:bg-[#C5A880]/5"
+            className="flex h-[38px] w-[38px] items-center justify-center rounded-full border-[1.5px] border-[#C5A059]/45 bg-[#FDFBF7]/40 text-[#2B3B25]/90 backdrop-blur-[2px] transition-[border-color,background] duration-200 hover:border-[#731924]/55 hover:bg-[#FCF5F1]/70"
           >
             <svg
               viewBox="0 0 24 24"
-              width="17"
-              height="17"
+              width="16"
+              height="16"
               fill="none"
               stroke="currentColor"
               strokeWidth="1.8"
@@ -213,12 +339,12 @@ export function WeddingFooter() {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="WhatsApp (demo)"
-            className="flex h-[40px] w-[40px] items-center justify-center rounded-full border-[1.5px] border-[#C5A880]/25 text-[#2B3B25]/65 transition-[border-color,background] duration-200 hover:border-[#C5A880]/50 hover:bg-[#C5A880]/5"
+            className="flex h-[38px] w-[38px] items-center justify-center rounded-full border-[1.5px] border-[#C5A059]/45 bg-[#FDFBF7]/40 text-[#2B3B25]/90 backdrop-blur-[2px] transition-[border-color,background] duration-200 hover:border-[#731924]/55 hover:bg-[#FCF5F1]/70"
           >
             <svg
               viewBox="0 0 24 24"
-              width="17"
-              height="17"
+              width="16"
+              height="16"
               fill="currentColor"
               aria-hidden="true"
             >
@@ -227,12 +353,16 @@ export function WeddingFooter() {
           </a>
         </motion.div>
 
-        {/* 5. Fake Demo Website Link */}
+        {/* 5. Demo Website Link */}
         <motion.a
           variants={footerItem}
           href="#hero"
-          className="font-[family-name:var(--font-montserrat)] font-medium tracking-[0.06em] text-[#2B3B25]/65 no-underline transition-colors hover:text-[#2B3B25]"
-          style={{ fontSize: "clamp(9.5px, 2.8vw, 12px)" }}
+          className="font-[family-name:var(--font-montserrat)] font-semibold tracking-[0.06em] text-[#2B3B25]/90 no-underline transition-colors hover:text-[#731924]"
+          style={{
+            fontSize: "clamp(9.5px, 2.7vw, 11.5px)",
+            textShadow:
+              "0 1px 10px rgba(253, 249, 243, 0.92), 0 0 4px rgba(253, 249, 243, 0.85)",
+          }}
         >
           www.velvetvows.example
         </motion.a>

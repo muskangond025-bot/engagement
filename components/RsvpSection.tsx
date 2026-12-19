@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
+import { CalendarPlus, PenLine, RotateCcw } from "lucide-react";
 
 interface RsvpEvent {
   id: string;
@@ -20,12 +21,504 @@ interface RsvpSectionProps {
   events?: RsvpEvent[];
 }
 
+const GATE_SPARKLES = [
+  { left: "18%", top: "18%", size: 10, delay: 0.2, duration: 3.1 },
+  { left: "81%", top: "22%", size: 11, delay: 0.8, duration: 2.8 },
+  { left: "26%", top: "41%", size: 9, delay: 1.4, duration: 3.4 },
+  { left: "74%", top: "39%", size: 10, delay: 0.5, duration: 2.9 },
+  { left: "14%", top: "73%", size: 9, delay: 1.7, duration: 3.2 },
+  { left: "85%", top: "76%", size: 11, delay: 1.0, duration: 2.7 },
+  { left: "49%", top: "25%", size: 12, delay: 0.3, duration: 3.5 },
+];
+
 /**
- * Phase 7: RSVP Section ("SAVE THE DATE" / "WE'D LOVE TO CELEBRATE WITH YOU")
- * Matches the live Southern Serenade InviteQRSVP component styling, colors,
- * typography, interactive states, validation, and Framer Motion transitions exactly.
+ * Deterministic short keepsake code derived from the guest's name & count.
+ */
+function buildKeepsakeCode(name: string, count: number): string {
+  const clean = name.trim().toUpperCase();
+  let hash = 0;
+  for (let i = 0; i < clean.length; i++) {
+    hash = (hash * 31 + clean.charCodeAt(i)) % 999;
+  }
+  const suffix = String(hash + count * 17).slice(-3).padStart(3, "0");
+  return `SS · 2611 · ${suffix}`;
+}
+
+/**
+ * Generates and downloads a real `.ics` calendar invite for the wedding ceremony.
+ */
+function downloadWeddingCalendar(guestName: string, guestCount: number) {
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Southern Serenade//Wedding Invitation//EN",
+    "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT",
+    "UID:southern-serenade-20261126@wedding.local",
+    "DTSTAMP:20261219T000000Z",
+    "DTSTART:20261126T053000Z",
+    "DTEND:20261126T153000Z",
+    "SUMMARY:Wedding Ceremony — Abhishek & Anaya",
+    "LOCATION:Sri Narayana Vanam Mahal, Financial District, Gachibowli, Hyderabad, Telangana",
+    `DESCRIPTION:Reserved for ${guestName} (${guestCount} ${
+      guestCount === 1 ? "Guest" : "Guests"
+    }). We look forward to celebrating with you.`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+
+  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "abhishek-anaya-wedding.ics";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * Delicate embossed baroque gold crest accent echoing the Pinterest pin's
+ * top & bottom inner filigree borders.
+ */
+function FiligreeCrest({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 180 24"
+      fill="none"
+      className="mx-auto h-[18px] w-[148px] select-none opacity-85"
+      style={{ transform: flip ? "scaleY(-1)" : undefined }}
+    >
+      <path
+        d="M8 14 Q42 14, 62 7 Q78 2, 90 12 Q102 2, 118 7 Q138 14, 172 14"
+        stroke="#C5A059"
+        strokeWidth="1"
+        strokeLinecap="round"
+      />
+      <path
+        d="M44 18 Q68 18, 90 6 Q112 18, 136 18"
+        stroke="#D7AE63"
+        strokeWidth="0.7"
+        strokeOpacity="0.65"
+      />
+      <path
+        d="M90 2 C93 6, 94 10, 90 15 C86 10, 87 6, 90 2 Z"
+        fill="#D7AE63"
+      />
+      <circle cx="90" cy="18" r="1.8" fill="#C5A059" />
+      <circle cx="62" cy="11" r="1.2" fill="#E3B96A" />
+      <circle cx="118" cy="11" r="1.2" fill="#E3B96A" />
+    </svg>
+  );
+}
+
+/**
+ * Animated white glitter-gold dove flying in from the upper-left sky and
+ * landing gently onto the interlocking golden wedding rings & cream roses
+ * right above the RSVP heading (replays whenever the swan gate reopens).
+ */
+function DoveLandingOnRings({ isOpen }: { isOpen: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none relative mx-auto mb-3 mt-2 h-[196px] w-[178px] select-none overflow-visible sm:h-[212px] sm:w-[192px]"
+    >
+      {/* 1. Grounded contact shadow on the card directly beneath both golden rings */}
+      <motion.div
+        initial={{ opacity: 0, scaleX: 0.85 }}
+        animate={isOpen ? { opacity: 1, scaleX: 1 } : { opacity: 0, scaleX: 0.85 }}
+        transition={{ duration: 0.9, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="absolute bottom-[-6px] left-[18%] right-[6%] z-[1] h-[18px] rounded-full blur-[6px]"
+        style={{
+          background:
+            "radial-gradient(ellipse, rgba(72,40,22,0.28) 0%, rgba(72,40,22,0.10) 50%, transparent 76%)",
+        }}
+      />
+
+      {/* 2. Base layer: Crisp golden wedding rings & cream roses (matched warm daylight) */}
+      <motion.div
+        initial={{ opacity: 0, y: 10, scale: 0.96 }}
+        animate={
+          isOpen
+            ? { opacity: 1, y: 0, scale: 1 }
+            : { opacity: 0, y: 10, scale: 0.96 }
+        }
+        transition={{ duration: 0.85, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+        className="absolute bottom-0 left-0 right-0 z-[2]"
+        style={{ aspectRatio: "1005 / 781" }}
+      >
+        <Image
+          src="/images/rsvp-rings-real.png"
+          alt="Golden wedding rings nestled in cream roses"
+          fill
+          unoptimized
+          sizes="192px"
+          className="object-contain object-bottom"
+          style={{
+            filter: "brightness(1.06) contrast(0.95) sepia(0.05) saturate(1.04)",
+          }}
+        />
+      </motion.div>
+
+      {/* 3. Dynamic dove contact shadow tightening onto the top rim of the right golden ring */}
+      <motion.div
+        initial={{ opacity: 0, scale: 1.65, x: -38, y: -14 }}
+        animate={
+          isOpen
+            ? {
+                opacity: [0, 0.14, 0.28, 0.38],
+                scale: [1.65, 1.35, 1.05, 0.92],
+                x: [-38, -18, -4, 0],
+                y: [-14, -7, -2, 0],
+              }
+            : { opacity: 0, scale: 1.65, x: -38, y: -14 }
+        }
+        transition={{
+          duration: 2.35,
+          delay: isOpen ? 0.5 : 0,
+          times: [0, 0.4, 0.78, 1],
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        className="absolute bottom-[98px] right-[26px] z-[3] h-[14px] w-[42px] rotate-[16deg] rounded-full blur-[4px] sm:bottom-[106px] sm:right-[30px]"
+        style={{
+          background:
+            "radial-gradient(ellipse, rgba(64,34,12,0.52) 0%, rgba(64,34,12,0.16) 58%, transparent 80%)",
+        }}
+      />
+
+      {/* 4. Flying dove from top-left corner landing cleanly on the right golden ring rim */}
+      <motion.div
+        initial={{ x: -245, y: -162, rotate: -26, scale: 0.54, opacity: 0 }}
+        animate={
+          isOpen
+            ? {
+                x: [-245, -138, -50, 8, 22],
+                y: [-162, -98, -46, -18, -12],
+                rotate: [-26, -18, -9, -2, 2],
+                scale: [0.54, 0.66, 0.74, 0.78, 0.78],
+                opacity: [0, 1, 1, 1, 1],
+              }
+            : { x: -245, y: -162, rotate: -26, scale: 0.54, opacity: 0 }
+        }
+        transition={{
+          duration: 2.35,
+          delay: isOpen ? 0.5 : 0,
+          times: [0, 0.28, 0.58, 0.84, 1],
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        className="absolute inset-x-0 top-[-6px] z-[4]"
+        style={{
+          aspectRatio: "996 / 859",
+          filter: "brightness(0.95) contrast(1.08) sepia(0.08) saturate(1.06)",
+        }}
+      >
+        {/* Gentle living body bob synced softly to wing beats */}
+        <motion.div
+          animate={
+            isOpen
+              ? {
+                  y: [0, -3, 0.5, -2, 0],
+                  rotate: [0, -1.2, 0.4, -0.8, 0],
+                }
+              : { y: 0, rotate: 0 }
+          }
+          transition={{
+            duration: 2.8,
+            delay: 0.5,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+          className="relative h-full w-full"
+        >
+          {/* Rear Right Wing (z-1): crisp feathered flap behind neck/shoulder */}
+          <motion.div
+            className="absolute inset-0 z-[1] will-change-transform"
+            style={{ transformOrigin: "63% 41%" }}
+            animate={
+              isOpen
+                ? {
+                    rotate: [0, -24, 14, -22, 12, -16, 6, -10, 4, -8, 0],
+                    scaleY: [1, 0.58, 1.06, 0.62, 1.05, 0.7, 1.04, 0.82, 1.02, 0.86, 1],
+                    skewX: [0, 6, -3, 5, -2, 4, -1, 2, 0, 2, 0],
+                  }
+                : { rotate: 0, scaleY: 1, skewX: 0 }
+            }
+            transition={{
+              duration: 3.4,
+              delay: 0.5,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+          >
+            <Image
+              src="/images/rsvp-dove-wing-right.png"
+              alt=""
+              fill
+              unoptimized
+              sizes="192px"
+              className="object-contain object-top"
+            />
+          </motion.div>
+
+          {/* Dove Body, Head, Tail & Claws (z-2): crisp natural edge, zero halo */}
+          <div className="absolute inset-0 z-[2]">
+            <Image
+              src="/images/rsvp-dove-body.png"
+              alt="White glitter-gold dove flying to land on golden wedding rings"
+              fill
+              unoptimized
+              sizes="192px"
+              className="object-contain object-top"
+            />
+          </div>
+
+          {/* Front Left Wing (z-3): powerful realistic foreground wingbeat, zero halo */}
+          <motion.div
+            className="absolute inset-0 z-[3] will-change-transform"
+            style={{ transformOrigin: "49% 53%" }}
+            animate={
+              isOpen
+                ? {
+                    rotate: [0, 28, -12, 26, -10, 18, -6, 12, -4, 9, 0],
+                    scaleY: [1, 0.44, 1.08, 0.48, 1.06, 0.64, 1.05, 0.78, 1.03, 0.84, 1],
+                    skewX: [0, -7, 3, -6, 2, -4, 1, -2, 0, -2, 0],
+                  }
+                : { rotate: 0, scaleY: 1, skewX: 0 }
+            }
+            transition={{
+              duration: 3.4,
+              delay: 0.5,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+          >
+            <Image
+              src="/images/rsvp-dove-wing-left.png"
+              alt=""
+              fill
+              unoptimized
+              sizes="192px"
+              className="object-contain object-top"
+            />
+          </motion.div>
+
+          {/* Subtle golden wing-dust sparkles trailing as she flaps */}
+          {isOpen &&
+            [
+              { left: "18%", top: "28%", delay: 0.9, size: 9 },
+              { left: "38%", top: "40%", delay: 1.4, size: 8 },
+              { left: "78%", top: "22%", delay: 1.9, size: 9 },
+            ].map((sp, i) => (
+              <motion.span
+                key={i}
+                style={{
+                  position: "absolute",
+                  left: sp.left,
+                  top: sp.top,
+                  zIndex: 5,
+                  fontSize: sp.size,
+                  color: "#F3DCA2",
+                  textShadow: "0 0 8px rgba(215, 174, 99, 0.95)",
+                }}
+                animate={{
+                  opacity: [0, 1, 0],
+                  scale: [0.5, 1.3, 0.6],
+                  y: [0, -8, -14],
+                }}
+                transition={{
+                  duration: 2.0,
+                  delay: sp.delay,
+                  repeat: Infinity,
+                  repeatDelay: 0.9,
+                  ease: "easeOut",
+                }}
+              >
+                ✦
+              </motion.span>
+            ))}
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}
+
+/**
+ * Tiny antique brass corner bracket accent for the letterpress confirmation card.
+ */
+function CornerBracket({ position }: { position: "tl" | "tr" | "bl" | "br" }) {
+  const classes = {
+    tl: "top-2.5 left-2.5 border-t border-l",
+    tr: "top-2.5 right-2.5 border-t border-r",
+    bl: "bottom-2.5 left-2.5 border-b border-l",
+    br: "bottom-2.5 right-2.5 border-b border-r",
+  }[position];
+
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute h-3.5 w-3.5 border-[#C5A059]/75 ${classes}`}
+    />
+  );
+}
+
+/**
+ * Handcrafted scalloped crimson wax seal stamp with animated gold lotus/check mark.
+ */
+function WaxSealStamp({ isAttending }: { isAttending: boolean }) {
+  return (
+    <motion.div
+      aria-hidden="true"
+      initial={{ scale: 1.45, opacity: 0, rotate: -14 }}
+      animate={{ scale: 1, opacity: 1, rotate: -4 }}
+      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+      className="relative mx-auto flex h-[76px] w-[76px] items-center justify-center"
+    >
+      {[
+        { x: -34, y: -14, s: 4, d: 0.25 },
+        { x: 36, y: -18, s: 3, d: 0.32 },
+        { x: -28, y: 24, s: 3, d: 0.38 },
+        { x: 30, y: 20, s: 4, d: 0.3 },
+      ].map((dot, idx) => (
+        <motion.span
+          key={idx}
+          initial={{ scale: 0, opacity: 0, x: 0, y: 0 }}
+          animate={{ scale: [0, 1, 0.7], opacity: [0, 0.9, 0.35], x: dot.x, y: dot.y }}
+          transition={{ duration: 1.1, delay: dot.d, ease: "easeOut" }}
+          className="pointer-events-none absolute rounded-full bg-[#C5A059]"
+          style={{ width: dot.s, height: dot.s }}
+        />
+      ))}
+
+      <svg
+        viewBox="0 0 96 96"
+        className="h-full w-full drop-shadow-[0_10px_20px_rgba(74,13,21,0.34)]"
+        fill="none"
+      >
+        <defs>
+          <radialGradient id="rsvpWaxOuter" cx="34%" cy="28%" r="72%">
+            <stop offset="0%" stopColor="#9B2A38" />
+            <stop offset="52%" stopColor="#731924" />
+            <stop offset="100%" stopColor="#460C14" />
+          </radialGradient>
+          <radialGradient id="rsvpWaxInner" cx="62%" cy="68%" r="72%">
+            <stop offset="0%" stopColor="#85202D" />
+            <stop offset="100%" stopColor="#521019" />
+          </radialGradient>
+        </defs>
+
+        <path
+          d="M48 4 C57 2, 66 7, 73 13 C81 18, 88 26, 90 36 C93 45, 91 55, 87 64 C83 73, 76 81, 67 86 C58 91, 47 93, 37 90 C28 88, 18 82, 12 73 C7 65, 4 55, 5 45 C6 35, 10 25, 18 17 C26 10, 37 6, 48 4 Z"
+          fill="url(#rsvpWaxOuter)"
+        />
+        <circle
+          cx="48"
+          cy="48"
+          r="33"
+          fill="url(#rsvpWaxInner)"
+          stroke="#C5A059"
+          strokeWidth="1.2"
+          strokeOpacity="0.82"
+        />
+        <circle
+          cx="48"
+          cy="48"
+          r="28.5"
+          stroke="#E5C882"
+          strokeWidth="0.65"
+          strokeDasharray="2 3"
+          strokeOpacity="0.65"
+        />
+        <path
+          d="M22 36 C25 22, 39 14, 54 15"
+          stroke="rgba(255,244,228,0.28)"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+
+        {isAttending ? (
+          <g>
+            <motion.path
+              d="M48 28 C51 34, 52 40, 48 45 C44 40, 45 34, 48 28 Z"
+              fill="#E5C882"
+              fillOpacity="0.92"
+              initial={{ opacity: 0, scale: 0.7 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.45, delay: 0.25 }}
+              style={{ transformOrigin: "48px 36px" }}
+            />
+            <motion.path
+              d="M46 44 C40 41, 35 37, 34 31 C40 33, 44 38, 46 44 Z"
+              fill="#C5A059"
+              fillOpacity="0.85"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.4, delay: 0.32 }}
+            />
+            <motion.path
+              d="M50 44 C56 41, 61 37, 62 31 C56 33, 52 38, 50 44 Z"
+              fill="#C5A059"
+              fillOpacity="0.85"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.4, delay: 0.32 }}
+            />
+            <motion.path
+              d="M36 55 L44.5 63 L61 48"
+              stroke="#F7E6BC"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              initial={{ pathLength: 0, opacity: 0 }}
+              animate={{ pathLength: 1, opacity: 1 }}
+              transition={{ duration: 0.55, delay: 0.42, ease: "easeOut" }}
+            />
+          </g>
+        ) : (
+          <g>
+            <motion.path
+              d="M48 30 C52 39, 53 49, 48 58 C43 49, 44 39, 48 30 Z"
+              fill="#E5C882"
+              fillOpacity="0.9"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.45, delay: 0.28 }}
+            />
+            <motion.path
+              d="M46.5 58 C38 54, 32 47, 31 38 C39 41, 44 48, 46.5 58 Z"
+              fill="#C5A059"
+              fillOpacity="0.82"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.45, delay: 0.36 }}
+            />
+            <motion.path
+              d="M49.5 58 C58 54, 64 47, 65 38 C57 41, 52 48, 49.5 58 Z"
+              fill="#C5A059"
+              fillOpacity="0.82"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.45, delay: 0.36 }}
+            />
+            <circle cx="48" cy="64" r="2" fill="#E5C882" />
+          </g>
+        )}
+      </svg>
+    </motion.div>
+  );
+}
+
+/**
+ * Interactive 3D Swan-Wing Gatefold Cutout matching the Pinterest pin
+ * (`https://pin.it/7n8iXMPJc`) — embossed ivory swans kissing in a heart,
+ * blush roses, pearls, gold filigree medallion & dangling pearl drop.
+ * Clicking the medallion triggers a luminous champagne unlock flare and parts
+ * the twin swan wings smoothly outward to reveal the RSVP card inside.
  */
 export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
+  const [isGateOpen, setIsGateOpen] = useState(false);
+  const [showFlare, setShowFlare] = useState(false);
   const [guestName, setGuestName] = useState("");
   const [attendance, setAttendance] = useState<"yes" | "no">("yes");
   const [guestCount, setGuestCount] = useState(1);
@@ -37,10 +530,35 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
+  const confirmedEvents = useMemo(
+    () => events.filter((ev) => selectedEvents.includes(ev.id)),
+    [events, selectedEvents]
+  );
+
+  const keepsakeCode = useMemo(
+    () => buildKeepsakeCode(guestName || "GUEST", guestCount),
+    [guestName, guestCount]
+  );
+
+  const handleOpenGate = () => {
+    if (isGateOpen) return;
+    setShowFlare(true);
+    window.setTimeout(() => {
+      setIsGateOpen(true);
+    }, 180);
+    window.setTimeout(() => {
+      setShowFlare(false);
+    }, 1200);
+  };
+
+  const handleCloseGate = () => {
+    setIsGateOpen(false);
+  };
+
   const toggleEvent = (id: string) => {
     setSelectedEvents((prev) => {
       if (prev.includes(id)) {
-        if (prev.length === 1) return prev; // keep at least 1 selected
+        if (prev.length === 1) return prev;
         return prev.filter((item) => item !== id);
       }
       return [...prev, id];
@@ -62,310 +580,695 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
     }, 400);
   };
 
-  const handleEditAgain = () => {
-    setSubmitted(false);
-  };
-
   return (
-    <div className="relative w-full overflow-hidden bg-[#F8F3EA]">
-      {/* Shared warm ivory parchment with top & bottom damask crests */}
-      <Image
-        src="/images/moments-bg.jpg"
-        alt=""
+    <div className="relative w-full overflow-hidden bg-[#ECD7D2]">
+      {/* Soft blush cardstock backdrop echoing the opened Pinterest frame */}
+      <div
         aria-hidden="true"
-        fill
-        unoptimized
-        sizes="(max-width: 1024px) 100vw, 480px"
-        className="pointer-events-none z-0 object-cover object-center"
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 90% 70% at 50% 42%, #F6E9E5 0%, #EBCFC9 60%, #DFBAB4 100%)",
+        }}
       />
+
+      {/* Ambient twinkling champagne dust sparkles */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[2] overflow-hidden"
+      >
+        {GATE_SPARKLES.map((s, i) => (
+          <motion.span
+            key={i}
+            style={{
+              position: "absolute",
+              left: s.left,
+              top: s.top,
+              fontSize: s.size,
+              color: "#FFF4D9",
+              textShadow: "0 0 10px rgba(235, 196, 114, 0.9)",
+              lineHeight: 1,
+            }}
+            animate={{
+              opacity: [0.15, 0.95, 0.15],
+              scale: [0.7, 1.25, 0.7],
+            }}
+            transition={{
+              duration: s.duration,
+              delay: s.delay,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+          >
+            ✦
+          </motion.span>
+        ))}
+      </div>
 
       <section
         id="rsvp"
         aria-label="RSVP - Southern Serenade"
-        className="relative z-10 flex min-h-[100svh] w-full select-none flex-col items-center justify-center px-4 py-16 sm:px-6 md:py-24"
+        className="relative z-10 flex min-h-[100svh] w-full select-none flex-col items-center justify-center overflow-hidden px-3 py-14 sm:px-5 sm:py-16"
       >
-        <div className="mx-auto w-full max-w-[480px]">
+        {/* 3D Perspective Stage holding both the inner RSVP card and the parting swan gatefold */}
+        <div
+          className="relative mx-auto w-full max-w-[440px]"
+          style={{ perspective: "1300px" }}
+        >
+          {/* Inner Blush & Ivory RSVP Card (clean full view once swan doors disappear) */}
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-            className="relative rounded-[32px] border border-[#C5A059]/50 bg-[#FAF4EB] p-6 shadow-[0_16px_40px_rgba(115,25,36,0.08)] backdrop-blur-xl transition-all sm:p-10"
+            animate={{
+              opacity: isGateOpen ? 1 : 0.15,
+              scale: isGateOpen ? 1 : 0.96,
+            }}
+            transition={{ duration: 0.9, delay: isGateOpen ? 0.3 : 0, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-20 overflow-hidden rounded-[28px] border border-[#C5A059]/65 bg-[#FCF5F1] px-5 pb-7 pt-6 shadow-[0_22px_54px_rgba(115,25,36,0.16)] sm:px-8 sm:pb-8 sm:pt-7"
           >
+            {/* Inner gilded hairline frame + corner pearl beads echoing Stage 5 */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-2.5 rounded-[22px] border border-[#D7AE63]/45"
+            />
+            {[
+              "top-2 left-2",
+              "top-2 right-2",
+              "bottom-2 left-2",
+              "bottom-2 right-2",
+            ].map((pos) => (
+              <span
+                key={pos}
+                aria-hidden="true"
+                className={`pointer-events-none absolute ${pos} h-2 w-2 rounded-full border border-[#C5A059]/70 bg-[#FFF9F2] shadow-sm`}
+              />
+            ))}
+
+            {/* Discreet button to close & replay the swan gatefold */}
+            {isGateOpen && (
+              <button
+                type="button"
+                onClick={handleCloseGate}
+                title="Replay swan gatefold"
+                aria-label="Close swan doors and replay animation"
+                className="absolute right-4 top-4 z-20 inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#C5A059]/45 bg-[#FAF2EC] px-2.5 py-1 font-[family-name:var(--font-cinzel)] text-[9px] font-bold tracking-[0.14em] text-[#8B6834] uppercase transition hover:border-[#731924] hover:text-[#731924]"
+              >
+                <RotateCcw className="h-2.5 w-2.5" />
+                Gate
+              </button>
+            )}
+
+            {/* Top Filigree Crest */}
+            <div className="relative z-10 mb-1">
+              <FiligreeCrest />
+            </div>
+
+            {/* Animated Dove Flying In to Land on Golden Wedding Rings */}
+            <div className="relative z-10">
+              <DoveLandingOnRings isOpen={isGateOpen} />
+            </div>
+
             {/* Header Block */}
-            <div className="mb-6 text-center">
-              <p className="mb-2 font-[family-name:var(--font-cinzel)] text-[11px] font-bold tracking-[0.25em] text-[#731924]/85 uppercase">
+            <div className="relative z-10 mb-5 text-center">
+              <p className="mb-1.5 font-[family-name:var(--font-cinzel)] text-[10.5px] font-bold tracking-[0.26em] text-[#8B6834] uppercase">
                 SAVE THE DATE
               </p>
 
-              <h2 className="mb-2 font-[family-name:var(--font-cinzel)] text-2xl font-bold leading-snug tracking-wider text-[#731924] uppercase sm:text-[28px]">
+              <h2 className="mb-1.5 font-[family-name:var(--font-cinzel)] text-[22px] font-bold leading-snug tracking-wider text-[#731924] uppercase sm:text-[26px]">
                 WE&apos;D LOVE TO CELEBRATE WITH YOU
               </h2>
 
-              <p className="mx-auto mb-3 max-w-xs font-[family-name:var(--font-cormorant)] text-xs leading-relaxed text-[#731924]/85 sm:max-w-sm sm:text-[13px]">
+              <p className="mx-auto mb-2.5 max-w-xs font-[family-name:var(--font-cormorant)] text-[13px] leading-relaxed text-[#5E4229]/90 sm:max-w-sm">
                 Please let us know if you will be able to join our celebration.
               </p>
 
-              {/* Mini Heart Divider */}
               <div
                 aria-hidden="true"
-                className="flex items-center justify-center gap-3 opacity-60"
+                className="flex items-center justify-center gap-3 opacity-70"
               >
-                <div className="h-[1px] w-12 bg-[#C5A059]/35" />
+                <div className="h-[1px] w-12 bg-[#C5A059]/45" />
                 <span className="text-xs text-[#731924]">♥</span>
-                <div className="h-[1px] w-12 bg-[#C5A059]/35" />
+                <div className="h-[1px] w-12 bg-[#C5A059]/45" />
               </div>
             </div>
 
-            <AnimatePresence mode="wait">
-              {!submitted ? (
-                <motion.form
-                  key="form"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  onSubmit={handleSubmit}
-                  className="space-y-4"
-                >
-                  {error && (
-                    <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-center text-xs font-medium text-rose-700">
-                      {error}
+            <div className="relative z-10">
+              <AnimatePresence mode="wait">
+                {!submitted ? (
+                  <motion.form
+                    key="form"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onSubmit={handleSubmit}
+                    className="space-y-4"
+                  >
+                    {error && (
+                      <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-center text-xs font-medium text-rose-700">
+                        {error}
+                      </div>
+                    )}
+
+                    {/* Full Name */}
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="rsvp-full-name"
+                        className="block font-[family-name:var(--font-cinzel)] text-[11px] font-bold tracking-wider text-[#731924] uppercase"
+                      >
+                        YOUR FULL NAME <span className="text-rose-400">*</span>
+                      </label>
+                      <input
+                        id="rsvp-full-name"
+                        type="text"
+                        required
+                        value={guestName}
+                        onChange={(e) => setGuestName(e.target.value)}
+                        placeholder="Enter your name"
+                        className="w-full rounded-xl border border-[#C5A059]/50 bg-[#FFFDFB] px-4 py-3 font-[family-name:var(--font-cormorant)] text-sm font-medium text-[#731924] transition-all outline-none placeholder:text-[#731924]/40 focus:border-[#731924]"
+                      />
                     </div>
-                  )}
 
-                  {/* A. Full Name */}
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="rsvp-full-name"
-                      className="block font-[family-name:var(--font-cinzel)] text-[11px] font-bold tracking-wider text-[#731924] uppercase"
-                    >
-                      YOUR FULL NAME <span className="text-rose-400">*</span>
-                    </label>
-                    <input
-                      id="rsvp-full-name"
-                      type="text"
-                      required
-                      value={guestName}
-                      onChange={(e) => setGuestName(e.target.value)}
-                      placeholder="Enter your name"
-                      className="w-full rounded-xl border border-[#C5A059]/45 bg-[#FAF4EB] px-4 py-3 font-[family-name:var(--font-cormorant)] text-xs font-medium text-[#731924] transition-all outline-none placeholder:text-[#731924]/40 focus:border-[#731924] sm:text-sm"
-                    />
-                  </div>
+                    {/* Attendance Toggle */}
+                    <div className="space-y-1.5">
+                      <p className="block font-[family-name:var(--font-cinzel)] text-[11px] font-bold tracking-wider text-[#731924] uppercase">
+                        WILL YOU BE ATTENDING?{" "}
+                        <span className="text-rose-400">*</span>
+                      </p>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setAttendance("yes")}
+                          className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border px-3 py-3 font-[family-name:var(--font-cinzel)] text-[10.5px] font-bold tracking-wider uppercase transition-all sm:text-[11px] ${
+                            attendance === "yes"
+                              ? "border-[#731924] bg-[#731924] text-white"
+                              : "border-[#C5A059]/45 bg-[#F5E7E3] text-[#731924]/90 hover:border-[#731924]"
+                          }`}
+                        >
+                          <span aria-hidden="true">✦</span>
+                          <span>JOYFULLY ACCEPT</span>
+                        </button>
 
-                  {/* B. Attendance Toggle */}
-                  <div className="space-y-1.5">
-                    <p className="block font-[family-name:var(--font-cinzel)] text-[11px] font-bold tracking-wider text-[#731924] uppercase">
-                      WILL YOU BE ATTENDING?{" "}
-                      <span className="text-rose-400">*</span>
-                    </p>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setAttendance("yes")}
-                        className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border px-3 py-3 font-[family-name:var(--font-cinzel)] text-[11px] font-bold tracking-wider uppercase transition-all sm:text-xs ${
-                          attendance === "yes"
-                            ? "border-[#731924] bg-[#731924] text-white"
-                            : "border-[#C5A059]/40 bg-[#F3EAE0] text-[#731924]/90 hover:border-[#731924]"
-                        }`}
-                      >
-                        <span aria-hidden="true">✦</span>
-                        <span>JOYFULLY ACCEPT</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setAttendance("no")}
-                        className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border px-3 py-3 font-[family-name:var(--font-cinzel)] text-[11px] font-bold tracking-wider uppercase transition-all sm:text-xs ${
-                          attendance === "no"
-                            ? "border-[#731924] bg-[#731924] text-white"
-                            : "border-[#C5A059]/40 bg-[#F3EAE0] text-[#731924]/90 hover:border-[#731924]"
-                        }`}
-                      >
-                        <span aria-hidden="true">—</span>
-                        <span>REGRETFULLY DECLINE</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setAttendance("no")}
+                          className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border px-3 py-3 font-[family-name:var(--font-cinzel)] text-[10.5px] font-bold tracking-wider uppercase transition-all sm:text-[11px] ${
+                            attendance === "no"
+                              ? "border-[#731924] bg-[#731924] text-white"
+                              : "border-[#C5A059]/45 bg-[#F5E7E3] text-[#731924]/90 hover:border-[#731924]"
+                          }`}
+                        >
+                          <span aria-hidden="true">—</span>
+                          <span>REGRETFULLY DECLINE</span>
+                        </button>
+                      </div>
                     </div>
-                  </div>
 
-                  {/* C & D. Guest Counter + Event Checkboxes (animated hide/show) */}
-                  <AnimatePresence initial={false}>
-                    {attendance === "yes" && (
-                      <motion.div
-                        key="attending-details"
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                        className="space-y-4 overflow-hidden"
-                      >
-                        {/* C. Guest Counter */}
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-[11px] font-bold tracking-wider uppercase">
-                            <span className="font-[family-name:var(--font-cinzel)] text-[#731924]">
-                              TOTAL GUESTS ATTENDING
-                            </span>
-                            <span className="font-[family-name:var(--font-cormorant)] text-[10px] font-semibold tracking-wider text-[#731924]/85">
-                              {guestCount === 1
-                                ? "1 GUEST (JUST YOU)"
-                                : `${guestCount} GUESTS (YOU + ${guestCount - 1})`}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-2.5">
-                            <button
-                              type="button"
-                              aria-label="Decrease guests"
-                              onClick={() =>
-                                setGuestCount((prev) => Math.max(1, prev - 1))
-                              }
-                              className="h-11 w-12 cursor-pointer rounded-2xl border border-[#C5A059]/60 bg-[#FAF4EB] text-base font-bold text-[#731924] transition-all hover:bg-[#731924]/10"
-                            >
-                              -
-                            </button>
-
-                            <div className="flex-1 rounded-2xl border border-[#C5A059]/45 bg-[#FAF4EB] py-2.5 text-center font-[family-name:var(--font-cinzel)] text-xs font-bold tracking-wider text-[#731924] uppercase sm:text-sm">
-                              {guestCount}{" "}
-                              {guestCount === 1 ? "GUEST" : "GUESTS"}
+                    {/* Guest Counter + Event Checkboxes */}
+                    <AnimatePresence initial={false}>
+                      {attendance === "yes" && (
+                        <motion.div
+                          key="attending-details"
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                          className="space-y-4 overflow-hidden"
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[11px] font-bold tracking-wider uppercase">
+                              <span className="font-[family-name:var(--font-cinzel)] text-[#731924]">
+                                TOTAL GUESTS
+                              </span>
+                              <span className="font-[family-name:var(--font-cormorant)] text-[10.5px] font-semibold tracking-wider text-[#8B6834]">
+                                {guestCount === 1
+                                  ? "1 GUEST (JUST YOU)"
+                                  : `${guestCount} GUESTS (YOU + ${guestCount - 1})`}
+                              </span>
                             </div>
 
-                            <button
-                              type="button"
-                              aria-label="Increase guests"
-                              onClick={() =>
-                                setGuestCount((prev) => Math.min(10, prev + 1))
-                              }
-                              className="h-11 w-12 cursor-pointer rounded-2xl border border-[#C5A059]/60 bg-[#FAF4EB] text-base font-bold text-[#731924] transition-all hover:bg-[#731924]/10"
-                            >
-                              +
-                            </button>
+                            <div className="flex items-center gap-2.5">
+                              <button
+                                type="button"
+                                aria-label="Decrease guests"
+                                onClick={() =>
+                                  setGuestCount((prev) => Math.max(1, prev - 1))
+                                }
+                                className="h-11 w-12 cursor-pointer rounded-2xl border border-[#C5A059]/60 bg-[#FFFDFB] text-base font-bold text-[#731924] transition-all hover:bg-[#731924]/10"
+                              >
+                                -
+                              </button>
+
+                              <div className="flex-1 rounded-2xl border border-[#C5A059]/45 bg-[#FFFDFB] py-2.5 text-center font-[family-name:var(--font-cinzel)] text-xs font-bold tracking-wider text-[#731924] uppercase sm:text-sm">
+                                {guestCount}{" "}
+                                {guestCount === 1 ? "GUEST" : "GUESTS"}
+                              </div>
+
+                              <button
+                                type="button"
+                                aria-label="Increase guests"
+                                onClick={() =>
+                                  setGuestCount((prev) => Math.min(10, prev + 1))
+                                }
+                                className="h-11 w-12 cursor-pointer rounded-2xl border border-[#C5A059]/60 bg-[#FFFDFB] text-base font-bold text-[#731924] transition-all hover:bg-[#731924]/10"
+                              >
+                                +
+                              </button>
+                            </div>
                           </div>
 
-                          <p className="text-center text-[10px] italic text-neutral-400">
-                            * Includes yourself and any accompanying family /
-                            plus-one
-                          </p>
-                        </div>
+                          <div className="space-y-1.5">
+                            <p className="block font-[family-name:var(--font-cinzel)] text-[11px] font-bold tracking-wider text-[#731924] uppercase">
+                              SELECT EVENTS YOU WILL ATTEND
+                            </p>
 
-                        {/* D. Event Checkboxes */}
-                        <div className="space-y-1.5">
-                          <p className="block font-[family-name:var(--font-cinzel)] text-[11px] font-bold tracking-wider text-[#731924] uppercase">
-                            SELECT EVENTS YOU WILL ATTEND
-                          </p>
-
-                          <div className="space-y-2">
-                            {events.map((ev) => {
-                              const isSelected = selectedEvents.includes(ev.id);
-                              return (
-                                <div
-                                  key={ev.id}
-                                  role="checkbox"
-                                  tabIndex={0}
-                                  aria-checked={isSelected}
-                                  onClick={() => toggleEvent(ev.id)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter" || e.key === " ") {
-                                      e.preventDefault();
-                                      toggleEvent(ev.id);
-                                    }
-                                  }}
-                                  className={`flex cursor-pointer items-center justify-between rounded-2xl border p-3.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-[#731924]/40 ${
-                                    isSelected
-                                      ? "border-[#731924] bg-[#F3EAE0] shadow-sm"
-                                      : "border-[#C5A059]/35 bg-[#FAF4EB] hover:border-[#731924]/50"
-                                  }`}
-                                >
-                                  <div>
-                                    <h4 className="font-[family-name:var(--font-cinzel)] text-xs font-bold tracking-wider text-[#731924] uppercase">
-                                      {ev.name}
-                                    </h4>
-                                    <p className="mt-0.5 text-[10px] font-medium text-neutral-400">
-                                      {ev.time}
-                                    </p>
-                                  </div>
-
+                            <div className="space-y-2">
+                              {events.map((ev) => {
+                                const isSelected = selectedEvents.includes(ev.id);
+                                return (
                                   <div
-                                    className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold transition-all ${
+                                    key={ev.id}
+                                    role="checkbox"
+                                    tabIndex={0}
+                                    aria-checked={isSelected}
+                                    onClick={() => toggleEvent(ev.id)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter" || e.key === " ") {
+                                        e.preventDefault();
+                                        toggleEvent(ev.id);
+                                      }
+                                    }}
+                                    className={`flex cursor-pointer items-center justify-between rounded-2xl border p-3.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-[#731924]/40 ${
                                       isSelected
-                                        ? "bg-[#731924] text-white"
-                                        : "border border-[#C5A059]/60 text-transparent"
+                                        ? "border-[#731924] bg-[#F5E7E3] shadow-sm"
+                                        : "border-[#C5A059]/35 bg-[#FFFDFB] hover:border-[#731924]/50"
                                     }`}
                                   >
-                                    ✓
+                                    <div>
+                                      <h4 className="font-[family-name:var(--font-cinzel)] text-xs font-bold tracking-wider text-[#731924] uppercase">
+                                        {ev.name}
+                                      </h4>
+                                      <p className="mt-0.5 text-[10px] font-medium text-[#8B6834]/80">
+                                        {ev.time}
+                                      </p>
+                                    </div>
+
+                                    <div
+                                      className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold transition-all ${
+                                        isSelected
+                                          ? "bg-[#731924] text-white"
+                                          : "border border-[#C5A059]/60 text-transparent"
+                                      }`}
+                                    >
+                                      ✓
+                                    </div>
                                   </div>
-                                </div>
-                              );
-                            })}
+                                );
+                              })}
+                            </div>
                           </div>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
 
-                  {/* E. Optional Wish / Message */}
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="rsvp-note"
-                      className="block font-[family-name:var(--font-cinzel)] text-[11px] font-bold tracking-wider text-[#731924] uppercase"
+                    {/* Optional Wish */}
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="rsvp-note"
+                        className="block font-[family-name:var(--font-cinzel)] text-[11px] font-bold tracking-wider text-[#731924] uppercase"
+                      >
+                        LEAVE A WISH OR NOTE (OPTIONAL)
+                      </label>
+                      <textarea
+                        id="rsvp-note"
+                        rows={2}
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        placeholder="Share a warm wish or special dietary requirement..."
+                        className="w-full resize-none rounded-2xl border border-[#C5A059]/50 bg-[#FFFDFB] px-4 py-3 font-[family-name:var(--font-cormorant)] text-sm font-medium text-[#731924] transition-all outline-none placeholder:text-[#731924]/40 focus:border-[#731924]"
+                      />
+                    </div>
+
+                    {/* Submit Button */}
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#731924] py-4 font-[family-name:var(--font-cinzel)] text-xs font-bold tracking-wider text-[#FDFBF7] uppercase shadow-md transition-all duration-150 hover:scale-[1.01] hover:bg-[#5C131C] active:scale-[0.99] sm:text-sm ${
+                        submitting ? "cursor-not-allowed opacity-70" : ""
+                      }`}
                     >
-                      LEAVE A WISH OR NOTE (OPTIONAL)
-                    </label>
-                    <textarea
-                      id="rsvp-note"
-                      rows={2}
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      placeholder="Share a warm wish or special dietary requirement..."
-                      className="w-full resize-none rounded-2xl border border-[#C5A059]/45 bg-[#FAF4EB] px-4 py-3 font-[family-name:var(--font-cormorant)] text-xs font-medium text-[#731924] transition-all outline-none placeholder:text-[#731924]/40 focus:border-[#731924] sm:text-sm"
-                    />
-                  </div>
+                      {submitting ? "SUBMITTING RSVP..." : "SUBMIT RSVP →"}
+                    </button>
+                  </motion.form>
+                ) : (
+                  <motion.div
+                    key="success"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                    className="relative overflow-hidden rounded-[22px] border border-[#C5A059]/45 bg-[#FDF9F4] px-5 py-7 text-center shadow-[inset_0_0_28px_rgba(197,160,89,0.12)]"
+                  >
+                    <CornerBracket position="tl" />
+                    <CornerBracket position="tr" />
+                    <CornerBracket position="bl" />
+                    <CornerBracket position="br" />
 
-                  {/* F. Submit Button */}
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#731924] py-4 font-[family-name:var(--font-cinzel)] text-xs font-bold tracking-wider text-[#FDFBF7] uppercase shadow-md transition-all duration-150 hover:scale-[1.01] hover:bg-[#5C131C] active:scale-[0.99] sm:text-sm ${
-                      submitting ? "cursor-not-allowed opacity-70" : ""
-                    }`}
-                  >
-                    {submitting ? "SUBMITTING RSVP..." : "SUBMIT RSVP →"}
-                  </button>
-                </motion.form>
-              ) : (
+                    <WaxSealStamp isAttending={attendance === "yes"} />
+
+                    <p className="mt-4 font-[family-name:var(--font-cinzel)] text-[10px] font-bold tracking-[0.28em] text-[#8B6834] uppercase">
+                      {attendance === "yes"
+                        ? "SEALED WITH GRATITUDE"
+                        : "RECEIVED WITH WARMTH"}
+                    </p>
+
+                    <h3 className="mt-1.5 font-[family-name:var(--font-cormorant)] text-[30px] italic font-semibold leading-tight text-[#731924]">
+                      {attendance === "yes"
+                        ? "Your Seat is Reserved"
+                        : "Warmly Remembered"}
+                    </h3>
+
+                    <p className="mx-auto mt-2 max-w-[290px] font-[family-name:var(--font-cormorant)] text-[15px] leading-relaxed text-[#352520]/85">
+                      {attendance === "yes"
+                        ? "We are deeply honored to share the blessings and joy of our sacred union with you."
+                        : "Thank you for sending word. Your blessings remain close to our hearts on this special day."}
+                    </p>
+
+                    <div
+                      aria-hidden="true"
+                      className="mx-auto my-4 flex w-full max-w-[210px] items-center gap-2.5"
+                    >
+                      <span className="h-[0.75px] flex-1 bg-[#C5A059]/45" />
+                      <span className="text-[7px] text-[#C5A059]">◆</span>
+                      <span className="h-[0.75px] flex-1 bg-[#C5A059]/45" />
+                    </div>
+
+                    <div className="mx-auto max-w-[300px] space-y-2.5 text-left">
+                      <div className="flex items-baseline justify-between border-b border-[#C5A059]/25 pb-2">
+                        <span className="font-[family-name:var(--font-cinzel)] text-[9.5px] font-bold tracking-[0.2em] text-[#8B6834] uppercase">
+                          Honored Guest
+                        </span>
+                        <span className="font-[family-name:var(--font-cormorant)] text-[18px] italic font-semibold text-[#731924]">
+                          {guestName.trim()}
+                        </span>
+                      </div>
+
+                      {attendance === "yes" && (
+                        <>
+                          <div className="flex items-baseline justify-between border-b border-[#C5A059]/25 pb-2">
+                            <span className="font-[family-name:var(--font-cinzel)] text-[9.5px] font-bold tracking-[0.2em] text-[#8B6834] uppercase">
+                              Party Size
+                            </span>
+                            <span className="font-[family-name:var(--font-cinzel)] text-[11px] font-semibold tracking-[0.14em] text-[#352520] uppercase">
+                              {String(guestCount).padStart(2, "0")}{" "}
+                              {guestCount === 1 ? "Guest" : "Guests"}
+                            </span>
+                          </div>
+
+                          <div className="border-b border-[#C5A059]/25 pb-2.5">
+                            <p className="mb-1.5 font-[family-name:var(--font-cinzel)] text-[9.5px] font-bold tracking-[0.2em] text-[#8B6834] uppercase">
+                              Ceremonies Confirmed
+                            </p>
+                            <div className="space-y-1">
+                              {confirmedEvents.map((ev) => (
+                                <div
+                                  key={ev.id}
+                                  className="flex items-center justify-between text-[12px]"
+                                >
+                                  <span className="font-[family-name:var(--font-cinzel)] text-[10px] font-semibold tracking-[0.12em] text-[#731924]">
+                                    {ev.name}
+                                  </span>
+                                  <span className="font-[family-name:var(--font-cormorant)] text-[13px] font-medium text-[#8B6834]">
+                                    {ev.time}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {note.trim() && (
+                        <div className="pt-0.5 text-center">
+                          <p className="font-[family-name:var(--font-cormorant)] text-[14px] italic leading-relaxed text-[#352520]/80">
+                            &ldquo;{note.trim()}&rdquo;
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <p className="mt-4 font-[family-name:var(--font-cinzel)] text-[9px] font-medium tracking-[0.26em] text-[#8B6834]/75 uppercase">
+                      REF {keepsakeCode}
+                    </p>
+
+                    <div className="mt-5 flex flex-col items-center gap-2.5">
+                      {attendance === "yes" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            downloadWeddingCalendar(
+                              guestName.trim(),
+                              guestCount
+                            )
+                          }
+                          className="inline-flex w-full max-w-[240px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#731924] px-5 py-3 font-[family-name:var(--font-cinzel)] text-[10.5px] font-bold tracking-[0.18em] text-[#FDFBF7] uppercase shadow-[0_6px_16px_rgba(115,25,36,0.22)] transition hover:bg-[#5C131C]"
+                        >
+                          <CalendarPlus className="h-3.5 w-3.5" />
+                          Save to Calendar
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setSubmitted(false)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 px-3 py-1 font-[family-name:var(--font-cinzel)] text-[10px] font-semibold tracking-[0.18em] text-[#8B6834] uppercase transition hover:text-[#731924]"
+                      >
+                        <PenLine className="h-3 w-3" />
+                        Edit Response
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Bottom Filigree Crest */}
+            <div className="relative z-10 mt-4">
+              <FiligreeCrest flip />
+            </div>
+          </motion.div>
+
+          {/* ════════════════════════════════════════════════════════════════
+              SWAN-WING GATEFOLD OVERLAY
+              Closed: full embossed ivory swans kissing at the center medallion.
+              Opened: both swan wings part completely outward & fade away (0%)
+              leaving the clean blush RSVP card completely unobstructed.
+              ════════════════════════════════════════════════════════════════ */}
+          <div
+            className={`absolute inset-0 z-30 overflow-hidden rounded-[28px] ${
+              isGateOpen ? "pointer-events-none" : "cursor-pointer"
+            }`}
+            style={{
+              perspective: "1400px",
+              boxShadow: isGateOpen
+                ? "none"
+                : "0 24px 60px rgba(115, 25, 36, 0.22)",
+            }}
+            onClick={!isGateOpen ? handleOpenGate : undefined}
+            role={!isGateOpen ? "button" : undefined}
+            tabIndex={!isGateOpen ? 0 : undefined}
+            aria-label={!isGateOpen ? "Tap swan medallion to open RSVP card" : undefined}
+            onKeyDown={
+              !isGateOpen
+                ? (e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handleOpenGate();
+                    }
+                  }
+                : undefined
+            }
+          >
+            {/* LEFT SWAN WING DOOR (HD razor-sharp embossed swans; fades out cleanly when open) */}
+            <motion.div
+              aria-hidden="true"
+              className="absolute inset-0 origin-left will-change-transform"
+              style={{
+                clipPath: "inset(0 50% 0 0)",
+                transformStyle: "preserve-3d",
+              }}
+              animate={{
+                rotateY: isGateOpen ? -68 : 0,
+                x: isGateOpen ? "-85%" : "0%",
+                opacity: isGateOpen ? 0 : 1,
+              }}
+              transition={{
+                duration: 1.25,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            >
+              <Image
+                src="/images/rsvp-swan-cover-hd.jpg"
+                alt=""
+                fill
+                unoptimized
+                sizes="(max-width: 1024px) 100vw, 440px"
+                className="select-none object-cover object-center"
+              />
+              <div
+                className="absolute inset-y-0 left-1/2 w-[10px] -translate-x-full"
+                style={{
+                  background:
+                    "linear-gradient(to left, rgba(115,25,36,0.28), rgba(197,160,89,0.12) 45%, transparent)",
+                }}
+              />
+            </motion.div>
+
+            {/* RIGHT SWAN WING DOOR (HD razor-sharp embossed swans; fades out cleanly when open) */}
+            <motion.div
+              aria-hidden="true"
+              className="absolute inset-0 origin-right will-change-transform"
+              style={{
+                clipPath: "inset(0 0 0 50%)",
+                transformStyle: "preserve-3d",
+              }}
+              animate={{
+                rotateY: isGateOpen ? 68 : 0,
+                x: isGateOpen ? "85%" : "0%",
+                opacity: isGateOpen ? 0 : 1,
+              }}
+              transition={{
+                duration: 1.25,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            >
+              <Image
+                src="/images/rsvp-swan-cover-hd.jpg"
+                alt=""
+                fill
+                unoptimized
+                sizes="(max-width: 1024px) 100vw, 440px"
+                className="select-none object-cover object-center"
+              />
+              <div
+                className="absolute inset-y-0 left-1/2 w-[10px]"
+                style={{
+                  background:
+                    "linear-gradient(to right, rgba(115,25,36,0.28), rgba(197,160,89,0.12) 45%, transparent)",
+                }}
+              />
+            </motion.div>
+
+            {/* Champagne light flare bursting from the unlocked medallion */}
+            <AnimatePresence>
+              {showFlare && (
                 <motion.div
-                  key="success"
-                  initial={{ opacity: 0, scale: 0.9 }}
+                  aria-hidden="true"
+                  initial={{ scale: 0.25, opacity: 0.95 }}
+                  animate={{ scale: 2.6, opacity: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.95, ease: "easeOut" }}
+                  className="pointer-events-none absolute left-1/2 top-[49.5%] z-40 h-[180px] w-[180px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                  style={{
+                    background:
+                      "radial-gradient(circle, rgba(255,248,225,0.95) 0%, rgba(235,196,114,0.45) 45%, transparent 72%)",
+                  }}
+                />
+              )}
+            </AnimatePresence>
+
+            {/* Rotating & breathing pink flower medallion button seated dead-center */}
+            <AnimatePresence>
+              {!isGateOpen && (
+                <motion.div
+                  key="medallion-prompt"
+                  initial={{ opacity: 0, scale: 0.88 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.4 }}
-                  className="space-y-4 px-2 py-6 text-center"
+                  exit={{ opacity: 0, scale: 1.35, rotate: 28 }}
+                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                  className="pointer-events-none absolute left-1/2 top-[49.5%] z-40 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center"
                 >
-                  <div className="mx-auto animate-bounce text-4xl">🎉</div>
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-xl font-bold text-emerald-800 shadow-inner">
-                    ✓
-                  </div>
-                  <h3 className="font-[family-name:var(--font-cinzel)] text-xl font-bold tracking-wider text-[#731924] uppercase">
-                    {attendance === "yes"
-                      ? "You’re on the list!"
-                      : "Response Recorded"}
-                  </h3>
-                  <p className="mx-auto max-w-xs font-[family-name:var(--font-cormorant)] text-xs leading-relaxed text-[#731924]/85 sm:text-sm">
-                    {attendance === "yes"
-                      ? `Thank you, ${guestName.trim()}! We are thrilled to celebrate with you${
-                          guestCount > 1 ? ` (${guestCount} guests)` : ""
-                        }.`
-                      : `Thank you for letting us know, ${guestName.trim()}. You will be warmly remembered!`}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleEditAgain}
-                    className="mt-2 inline-flex cursor-pointer items-center justify-center rounded-full border border-[#C5A059]/60 bg-[#FAF6EF] px-4 py-1.5 font-[family-name:var(--font-cinzel)] text-[10px] font-bold tracking-wider text-[#731924] uppercase transition hover:bg-[#F3EAE0]"
+                  {/* Soft pulsing gold halo ring framing the medallion */}
+                  <motion.span
+                    aria-hidden="true"
+                    animate={{ scale: [1, 1.18, 1], opacity: [0.45, 0.9, 0.45] }}
+                    transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+                    className="h-[104px] w-[104px] rounded-full border border-[#F5DDA0]/90"
+                    style={{
+                      boxShadow: "0 0 28px rgba(235, 196, 114, 0.78)",
+                    }}
+                  />
+
+                  {/* Smoothly rotating & breathing transparent pink daisy flower */}
+                  <motion.div
+                    className="absolute flex h-[78px] w-[78px] items-center justify-center will-change-transform"
+                    animate={{
+                      rotate: 360,
+                      scale: [1, 1.08, 1],
+                    }}
+                    transition={{
+                      rotate: { duration: 12, repeat: Infinity, ease: "linear" },
+                      scale: { duration: 2.8, repeat: Infinity, ease: "easeInOut" },
+                    }}
                   >
-                    Update Response
-                  </button>
+                    <Image
+                      src="/images/rsvp-pink-flower.png"
+                      alt="Tap flower to open RSVP invitation"
+                      fill
+                      unoptimized
+                      sizes="78px"
+                      className="select-none object-contain drop-shadow-[0_6px_12px_rgba(115,25,36,0.28)]"
+                    />
+                  </motion.div>
+
+                  {/* Compact crisp call-to-action pill gently floating below the pearl drop */}
+                  <motion.span
+                    animate={{ opacity: [0.78, 1, 0.78], y: [0, -2, 0] }}
+                    transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute top-[122px] whitespace-nowrap rounded-full border border-[#C5A059]/65 bg-[#FCF5F1]/90 px-3 py-1 font-[family-name:var(--font-cinzel)] text-[9.5px] font-bold tracking-[0.2em] text-[#731924] uppercase shadow-sm"
+                  >
+                    Tap to RSVP
+                  </motion.span>
                 </motion.div>
               )}
             </AnimatePresence>
-          </motion.div>
+
+            {/* Subtle twinkling glints over the closed swan wings */}
+            {!isGateOpen && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-30"
+              >
+                {[
+                  { left: "24%", top: "30%", delay: 0.2 },
+                  { left: "76%", top: "28%", delay: 1.0 },
+                  { left: "34%", top: "14%", delay: 1.6 },
+                  { left: "66%", top: "79%", delay: 0.6 },
+                ].map((pt, idx) => (
+                  <motion.span
+                    key={idx}
+                    style={{
+                      position: "absolute",
+                      left: pt.left,
+                      top: pt.top,
+                      fontSize: 12,
+                      color: "#FFF8E6",
+                      textShadow: "0 0 10px rgba(235,196,114,0.95)",
+                    }}
+                    animate={{
+                      opacity: [0.2, 1, 0.2],
+                      scale: [0.7, 1.3, 0.7],
+                    }}
+                    transition={{
+                      duration: 2.6,
+                      delay: pt.delay,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                  >
+                    ✦
+                  </motion.span>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </section>
     </div>

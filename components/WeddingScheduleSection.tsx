@@ -92,34 +92,27 @@ const itemVariants = {
   },
 };
 
+interface WeddingScheduleSectionProps {
+  curveContainerRef?: React.Ref<HTMLDivElement>;
+}
+
 /**
  * Phase 6: "TIMELINE OF EVENTS" / "Wedding Schedule" (#schedule)
- * Matches the exact live S-curve Bezier path, crimson/gold gradient, lotus badges,
- * continuous floating/swaying animation, alternating rows, colors, and typography.
+ * Uses a clean, watermark-free watercolor botanical S-curve floral vine cutout
+ * (ivory plumeria, champagne roses, blush lilies, celadon blossoms & sage leaves)
+ * curving naturally between the alternating left/right event rows.
  */
-export function WeddingScheduleSection() {
+export function WeddingScheduleSection({
+  curveContainerRef,
+}: WeddingScheduleSectionProps = {}) {
   const rowHeight = 155;
   const totalHeight = Math.max(390, EVENTS.length * rowHeight);
-  const dotPoints = EVENTS.map((_, i) => ({
-    x: 200,
-    y: 25 + i * rowHeight + rowHeight / 2,
-  }));
-
-  const curvePath = dotPoints.reduce((acc, p, i) => {
-    if (i === 0) return `M ${p.x} ${p.y}`;
-    const prev = dotPoints[i - 1];
-    const dy = p.y - prev.y;
-    const dx = (i - 1) % 2 === 0 ? 45 : -45;
-    return `${acc} C ${200 + dx} ${(prev.y + dy / 3).toFixed(4)}, ${
-      200 + dx
-    } ${(p.y - dy / 3).toFixed(4)}, ${p.x} ${p.y}`;
-  }, "");
 
   return (
     <section
       id="schedule"
       aria-label="Wedding Schedule - Southern Serenade"
-      className="relative box-border flex min-h-[100svh] w-full flex-col items-center overflow-hidden bg-[#F8F3EA] px-[16px] py-[70px]"
+      className="relative box-border flex min-h-[100svh] w-full flex-col items-center overflow-hidden bg-[#F8F3EA] px-[16px] pb-[84px] pt-[70px]"
     >
       {/* Shared warm ivory parchment with top & bottom damask crests */}
       <Image
@@ -161,49 +154,28 @@ export function WeddingScheduleSection() {
 
       {/* S-Curve Timeline Container */}
       <div
+        ref={curveContainerRef}
         className="relative z-10 mx-auto w-full max-w-[430px]"
         style={{ minHeight: totalHeight }}
       >
-        {/* Center curved gold-to-crimson SVG path */}
-        <svg
-          viewBox={`0 0 400 ${totalHeight}`}
-          preserveAspectRatio="none"
-          fill="none"
+        {/* Center watercolor botanical floral S-curve veil cutout — always visible */}
+        <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+          animate={{ rotate: [-0.9, 0.9, -0.9] }}
+          transition={{ duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
+          style={{ transformOrigin: "50% 4%" }}
+          className="pointer-events-none absolute left-1/2 top-[-24px] z-[2] h-[calc(100%+48px)] w-[216px] -translate-x-1/2 select-none"
         >
-          <defs>
-            <linearGradient
-              id="southernGoldCurve"
-              x1="0%"
-              y1="0%"
-              x2="0%"
-              y2="100%"
-            >
-              <stop offset="0%" stopColor="#8B6834" stopOpacity="0.3" />
-              <stop offset="25%" stopColor="#731924" stopOpacity="0.85" />
-              <stop offset="50%" stopColor="#C5A059" stopOpacity="0.95" />
-              <stop offset="75%" stopColor="#731924" stopOpacity="0.85" />
-              <stop offset="100%" stopColor="#8B6834" stopOpacity="0.3" />
-            </linearGradient>
-          </defs>
-          <path
-            d={curvePath}
-            stroke="url(#southernGoldCurve)"
-            strokeWidth="2.2"
-            strokeLinecap="round"
+          <Image
+            src="/images/schedule-floral-veil.png"
+            alt="Watercolor S-curve floral vine with ivory plumeria, blush lilies, and sage leaves"
+            fill
+            unoptimized
+            priority
+            sizes="216px"
+            className="object-contain object-center drop-shadow-[0_6px_14px_rgba(70,50,24,0.16)]"
           />
-          {dotPoints.map((pt, idx) => (
-            <circle
-              key={idx}
-              cx={pt.x}
-              cy={pt.y}
-              r="3.5"
-              fill="#731924"
-              opacity="0.9"
-            />
-          ))}
-        </svg>
+        </motion.div>
 
         {/* Alternating left/right event rows */}
         <div className="relative z-10 flex w-full flex-col">

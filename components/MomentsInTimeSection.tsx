@@ -253,7 +253,7 @@ export const MomentsInTimeSection = React.forwardRef<HTMLElement>(
     return (
       <section
         ref={setRefs}
-        className="relative box-border flex min-h-[100svh] w-full flex-col items-center overflow-hidden bg-[#F8F3EA] pb-[90px] pt-[75px]"
+        className="relative box-border flex min-h-[100svh] w-full flex-col items-center overflow-hidden bg-[#F8F3EA] pb-[90px] pt-[clamp(182px,45vw,226px)]"
       >
         {/* Warm ivory parchment with symmetrical top & bottom damask crests */}
         <Image
@@ -265,6 +265,22 @@ export const MomentsInTimeSection = React.forwardRef<HTMLElement>(
           sizes="(max-width: 1024px) 100vw, 480px"
           className="pointer-events-none z-0 object-cover object-center opacity-95"
         />
+
+        {/* Full-width top floral border cutout (orchids, hibiscus, lilies & sage leaves) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-[-6px] z-[2] w-full select-none"
+        >
+          <Image
+            src="/images/moments-top-floral.png"
+            alt="Watercolor floral garland of blush hibiscus, orchids, pink lilies, and sage leaves"
+            width={1200}
+            height={580}
+            unoptimized
+            priority
+            className="block h-auto w-full object-contain object-top drop-shadow-[0_10px_18px_rgba(70,50,24,0.14)]"
+          />
+        </div>
 
         {/* Ambient falling watercolor rose petals (count=14) */}
         <RosePetals count={14} />
