@@ -78,7 +78,7 @@ export function WeddingFooter() {
   return (
     <footer
       aria-label="Invitation Footer"
-      className="relative flex min-h-[450px] w-full flex-col justify-end overflow-hidden border-t border-[#C5A059]/35 px-[20px] pb-[24px] pt-[175px] text-center"
+      className="relative flex min-h-[390px] w-full flex-col justify-end overflow-hidden border-t border-[#C5A059]/35 px-[20px] pb-[calc(14px+env(safe-area-inset-bottom,0px))] pt-[148px] text-center sm:min-h-[450px] sm:pb-[22px] sm:pt-[175px]"
       style={{
         backgroundColor: "#FCF6EE",
         backgroundImage: `
@@ -105,7 +105,7 @@ export function WeddingFooter() {
         whileInView={{ opacity: 0.94, y: 0 }}
         viewport={{ once: false, amount: 0.12 }}
         transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none absolute left-[-6%] top-[-14px] z-[1] w-[112%] select-none"
+        className="pointer-events-none absolute left-[-6%] top-[-10px] z-[1] w-[112%] select-none sm:top-[-14px]"
       >
         <motion.div
           animate={{

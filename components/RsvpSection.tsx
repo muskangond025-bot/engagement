@@ -115,201 +115,190 @@ function FiligreeCrest({ flip = false }: { flip?: boolean }) {
 }
 
 /**
- * Animated white glitter-gold dove flying in from the upper-left sky and
- * landing gently onto the interlocking golden wedding rings & cream roses
- * right above the RSVP heading (replays whenever the swan gate reopens).
+ * Photorealistic warm sunlit white dove continuously flying and flapping
+ * strictly inside the full-width pearl & diamond wedding rings banner area
+ * (never leaving this section of the RSVP card).
  */
 function DoveLandingOnRings({ isOpen }: { isOpen: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none relative mx-auto mb-3 mt-2 h-[196px] w-[178px] select-none overflow-visible sm:h-[212px] sm:w-[192px]"
+      className="pointer-events-none relative -mx-5 mb-4 mt-1 w-[calc(100%+40px)] select-none overflow-hidden sm:-mx-8 sm:w-[calc(100%+64px)]"
+      style={{ aspectRatio: "736 / 540" }}
     >
-      {/* 1. Grounded contact shadow on the card directly beneath both golden rings */}
+      {/* 1. Base layer: FULL-WIDTH pearl & diamond golden wedding rings (text-free, seamless blend) */}
       <motion.div
-        initial={{ opacity: 0, scaleX: 0.85 }}
-        animate={isOpen ? { opacity: 1, scaleX: 1 } : { opacity: 0, scaleX: 0.85 }}
-        transition={{ duration: 0.9, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute bottom-[-6px] left-[18%] right-[6%] z-[1] h-[18px] rounded-full blur-[6px]"
-        style={{
-          background:
-            "radial-gradient(ellipse, rgba(72,40,22,0.28) 0%, rgba(72,40,22,0.10) 50%, transparent 76%)",
-        }}
-      />
-
-      {/* 2. Base layer: Crisp golden wedding rings & cream roses (matched warm daylight) */}
-      <motion.div
-        initial={{ opacity: 0, y: 10, scale: 0.96 }}
+        initial={{ opacity: 0, y: 10, scale: 0.98 }}
         animate={
           isOpen
             ? { opacity: 1, y: 0, scale: 1 }
-            : { opacity: 0, y: 10, scale: 0.96 }
+            : { opacity: 0, y: 10, scale: 0.98 }
         }
-        transition={{ duration: 0.85, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.85, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
         className="absolute bottom-0 left-0 right-0 z-[2]"
-        style={{ aspectRatio: "1005 / 781" }}
+        style={{ aspectRatio: "736 / 594" }}
       >
         <Image
-          src="/images/rsvp-rings-real.png"
-          alt="Golden wedding rings nestled in cream roses"
+          src="/images/rsvp-rings-pearl.png"
+          alt="Gold diamond and pearl wedding rings with white lilies and pearls"
           fill
           unoptimized
-          sizes="192px"
-          className="object-contain object-bottom"
+          sizes="(max-width: 640px) 100vw, 480px"
+          className="object-contain object-bottom mix-blend-multiply"
           style={{
-            filter: "brightness(1.06) contrast(0.95) sepia(0.05) saturate(1.04)",
+            filter: "contrast(1.03) saturate(1.04)",
           }}
         />
       </motion.div>
 
-      {/* 3. Dynamic dove contact shadow tightening onto the top rim of the right golden ring */}
+      {/* 2. Soft moving shadow tracking beneath the flying dove across the rings */}
       <motion.div
-        initial={{ opacity: 0, scale: 1.65, x: -38, y: -14 }}
+        initial={{ opacity: 0, left: "8%", top: "48%" }}
         animate={
           isOpen
             ? {
-                opacity: [0, 0.14, 0.28, 0.38],
-                scale: [1.65, 1.35, 1.05, 0.92],
-                x: [-38, -18, -4, 0],
-                y: [-14, -7, -2, 0],
+                left: ["2%", "26%", "52%", "76%", "96%"],
+                top: ["44%", "50%", "52%", "48%", "44%"],
+                opacity: [0, 0.22, 0.32, 0.22, 0],
+                scale: [0.85, 1.05, 1.15, 1.0, 0.85],
               }
-            : { opacity: 0, scale: 1.65, x: -38, y: -14 }
+            : { opacity: 0 }
         }
         transition={{
-          duration: 2.35,
-          delay: isOpen ? 0.5 : 0,
-          times: [0, 0.4, 0.78, 1],
-          ease: [0.22, 1, 0.36, 1],
+          duration: 6.4,
+          delay: 0.35,
+          repeat: Infinity,
+          ease: "easeInOut",
+          times: [0, 0.25, 0.5, 0.78, 1],
         }}
-        className="absolute bottom-[98px] right-[26px] z-[3] h-[14px] w-[42px] rotate-[16deg] rounded-full blur-[4px] sm:bottom-[106px] sm:right-[30px]"
+        className="absolute z-[3] h-[14px] w-[48px] -translate-x-1/2 rounded-full blur-[5px]"
         style={{
           background:
-            "radial-gradient(ellipse, rgba(64,34,12,0.52) 0%, rgba(64,34,12,0.16) 58%, transparent 80%)",
+            "radial-gradient(ellipse, rgba(64,34,12,0.44) 0%, rgba(64,34,12,0.12) 58%, transparent 80%)",
         }}
       />
 
-      {/* 4. Flying dove from top-left corner landing cleanly on the right golden ring rim */}
+      {/* 3. Photorealistic sunlit white dove flying smoothly inside this banner only */}
       <motion.div
-        initial={{ x: -245, y: -162, rotate: -26, scale: 0.54, opacity: 0 }}
+        initial={{ left: "-24%", top: "6%", opacity: 0, rotate: -10, scale: 0.88 }}
         animate={
           isOpen
             ? {
-                x: [-245, -138, -50, 8, 22],
-                y: [-162, -98, -46, -18, -12],
-                rotate: [-26, -18, -9, -2, 2],
-                scale: [0.54, 0.66, 0.74, 0.78, 0.78],
-                opacity: [0, 1, 1, 1, 1],
+                left: ["-24%", "10%", "34%", "60%", "96%"],
+                top: ["6%", "12%", "6%", "11%", "4%"],
+                rotate: [-10, -4, 2, -3, -8],
+                scale: [0.84, 0.96, 1.0, 0.94, 0.84],
+                opacity: [0, 1, 1, 1, 0],
               }
-            : { x: -245, y: -162, rotate: -26, scale: 0.54, opacity: 0 }
+            : { left: "-24%", top: "6%", opacity: 0 }
         }
         transition={{
-          duration: 2.35,
-          delay: isOpen ? 0.5 : 0,
-          times: [0, 0.28, 0.58, 0.84, 1],
-          ease: [0.22, 1, 0.36, 1],
+          duration: 6.4,
+          delay: 0.35,
+          repeat: Infinity,
+          ease: "easeInOut",
+          times: [0, 0.22, 0.5, 0.78, 1],
         }}
-        className="absolute inset-x-0 top-[-6px] z-[4]"
+        className="absolute z-[4] w-[36%]"
         style={{
-          aspectRatio: "996 / 859",
-          filter: "brightness(0.95) contrast(1.08) sepia(0.08) saturate(1.06)",
+          aspectRatio: "630 / 660",
+          filter:
+            "brightness(1.02) contrast(1.04) sepia(0.06) saturate(1.08) drop-shadow(0 6px 12px rgba(72,40,20,0.18))",
         }}
       >
-        {/* Gentle living body bob synced softly to wing beats */}
+        {/* Gentle aerodynamic lift/bob synced to rhythmic wingbeats */}
         <motion.div
           animate={
             isOpen
               ? {
-                  y: [0, -3, 0.5, -2, 0],
-                  rotate: [0, -1.2, 0.4, -0.8, 0],
+                  y: [0, -5, 1, -4, 0],
+                  rotate: [0, -1.8, 1.2, -1.5, 0],
                 }
               : { y: 0, rotate: 0 }
           }
           transition={{
-            duration: 2.8,
-            delay: 0.5,
+            duration: 1.0,
             repeat: Infinity,
             ease: "easeInOut",
           }}
           className="relative h-full w-full"
         >
-          {/* Rear Right Wing (z-1): crisp feathered flap behind neck/shoulder */}
+          {/* Rear Right Wing (z-1): steady rhythmic flight flap behind shoulder */}
           <motion.div
             className="absolute inset-0 z-[1] will-change-transform"
-            style={{ transformOrigin: "63% 41%" }}
+            style={{ transformOrigin: "67% 41%" }}
             animate={
               isOpen
                 ? {
-                    rotate: [0, -24, 14, -22, 12, -16, 6, -10, 4, -8, 0],
-                    scaleY: [1, 0.58, 1.06, 0.62, 1.05, 0.7, 1.04, 0.82, 1.02, 0.86, 1],
-                    skewX: [0, 6, -3, 5, -2, 4, -1, 2, 0, 2, 0],
+                    rotate: [-6, -24, 10, -6],
+                    scaleY: [1, 0.56, 1.06, 1],
+                    skewX: [0, 5, -3, 0],
                   }
                 : { rotate: 0, scaleY: 1, skewX: 0 }
             }
             transition={{
-              duration: 3.4,
-              delay: 0.5,
+              duration: 1.0,
               repeat: Infinity,
               ease: "easeInOut",
             }}
           >
             <Image
-              src="/images/rsvp-dove-wing-right.png"
+              src="/images/rsvp-real-dove-wing-right.png"
               alt=""
               fill
               unoptimized
-              sizes="192px"
+              sizes="180px"
               className="object-contain object-top"
             />
           </motion.div>
 
-          {/* Dove Body, Head, Tail & Claws (z-2): crisp natural edge, zero halo */}
+          {/* Photorealistic Dove Body, Head, Tail & Claws (z-2) */}
           <div className="absolute inset-0 z-[2]">
             <Image
-              src="/images/rsvp-dove-body.png"
-              alt="White glitter-gold dove flying to land on golden wedding rings"
+              src="/images/rsvp-real-dove-body.png"
+              alt="Sunlit white dove flying smoothly over diamond and pearl wedding rings"
               fill
               unoptimized
-              sizes="192px"
+              sizes="180px"
               className="object-contain object-top"
             />
           </div>
 
-          {/* Front Left Wing (z-3): powerful realistic foreground wingbeat, zero halo */}
+          {/* Front Left Wing (z-3): powerful steady foreground wingbeat */}
           <motion.div
             className="absolute inset-0 z-[3] will-change-transform"
-            style={{ transformOrigin: "49% 53%" }}
+            style={{ transformOrigin: "54% 48%" }}
             animate={
               isOpen
                 ? {
-                    rotate: [0, 28, -12, 26, -10, 18, -6, 12, -4, 9, 0],
-                    scaleY: [1, 0.44, 1.08, 0.48, 1.06, 0.64, 1.05, 0.78, 1.03, 0.84, 1],
-                    skewX: [0, -7, 3, -6, 2, -4, 1, -2, 0, -2, 0],
+                    rotate: [4, 26, -10, 4],
+                    scaleY: [1, 0.44, 1.08, 1],
+                    skewX: [0, -6, 3, 0],
                   }
                 : { rotate: 0, scaleY: 1, skewX: 0 }
             }
             transition={{
-              duration: 3.4,
-              delay: 0.5,
+              duration: 1.0,
               repeat: Infinity,
               ease: "easeInOut",
             }}
           >
             <Image
-              src="/images/rsvp-dove-wing-left.png"
+              src="/images/rsvp-real-dove-wing-left.png"
               alt=""
               fill
               unoptimized
-              sizes="192px"
+              sizes="180px"
               className="object-contain object-top"
             />
           </motion.div>
 
-          {/* Subtle golden wing-dust sparkles trailing as she flaps */}
+          {/* Delicate warm golden sunlight motes trailing the wings */}
           {isOpen &&
             [
-              { left: "18%", top: "28%", delay: 0.9, size: 9 },
-              { left: "38%", top: "40%", delay: 1.4, size: 8 },
-              { left: "78%", top: "22%", delay: 1.9, size: 9 },
+              { left: "22%", top: "24%", delay: 0.2, size: 7 },
+              { left: "44%", top: "36%", delay: 0.7, size: 6 },
+              { left: "72%", top: "22%", delay: 1.2, size: 7 },
             ].map((sp, i) => (
               <motion.span
                 key={i}
@@ -320,18 +309,18 @@ function DoveLandingOnRings({ isOpen }: { isOpen: boolean }) {
                   zIndex: 5,
                   fontSize: sp.size,
                   color: "#F3DCA2",
-                  textShadow: "0 0 8px rgba(215, 174, 99, 0.95)",
+                  textShadow: "0 0 8px rgba(215, 174, 99, 0.9)",
                 }}
                 animate={{
-                  opacity: [0, 1, 0],
-                  scale: [0.5, 1.3, 0.6],
-                  y: [0, -8, -14],
+                  opacity: [0, 0.85, 0],
+                  scale: [0.5, 1.2, 0.6],
+                  y: [0, -6, -11],
                 }}
                 transition={{
-                  duration: 2.0,
+                  duration: 1.8,
                   delay: sp.delay,
                   repeat: Infinity,
-                  repeatDelay: 0.9,
+                  repeatDelay: 0.5,
                   ease: "easeOut",
                 }}
               >
