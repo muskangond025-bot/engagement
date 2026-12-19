@@ -8,12 +8,13 @@ import {
   Parisienne,
   Playfair_Display,
 } from "next/font/google";
+import { AgentationOverlay } from "@/components/AgentationOverlay";
 import "./globals.css";
 
 const cinzel = Cinzel({
   variable: "--font-cinzel",
   subsets: ["latin"],
-  weight: ["400", "600", "700"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const forum = Forum({
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full bg-[#EBDCB9] text-[#352520] selection:bg-[#731924]/15 selection:text-[#731924]">
         {children}
+        <AgentationOverlay />
       </body>
     </html>
   );
