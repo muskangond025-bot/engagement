@@ -6,6 +6,10 @@ An interactive digital wedding invitation designed to share the couple's story, 
 
 [Visit the Southern Serenade website](https://engagement-navy-six.vercel.app/)
 
+## Homepage Preview
+
+![Southern Serenade invitation preview](./engagement-web%20sc.png)
+
 ## Highlights
 
 - Invitation-style opening experience.
