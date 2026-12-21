@@ -140,74 +140,97 @@ function FlyingButterfly({ cfg }: { cfg: ButterflyConfig }) {
         className="h-full w-full overflow-visible"
         fill="none"
       >
-        {/* Left wing flapping */}
+        {/* Left wing hinged strictly at thorax (30, 26) via translate + right-center fill-box origin */}
+        <g transform="translate(30, 26)">
+          <motion.g
+            style={{
+              transformBox: "fill-box",
+              transformOrigin: "100% 45%",
+            }}
+            animate={{ scaleX: [1, 0.2, 1], rotate: [0, 3, 0] }}
+            transition={{
+              duration: cfg.wingSpeed,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+          >
+            <path
+              d="M0 -1 C-8 -18, -26 -22, -27 -8 C-28 2, -14 6, 0 3 Z"
+              fill={light}
+              stroke={deep}
+              strokeWidth="0.7"
+              opacity="0.94"
+            />
+            <path
+              d="M-0.5 3 C-12 5, -20 13, -16 19 C-11 23, -3 15, -0.5 5 Z"
+              fill={deep}
+              opacity="0.8"
+            />
+            <path
+              d="M-4 -4 C-12 -12, -20 -12, -22 -6"
+              stroke="#FFF4F7"
+              strokeWidth="0.85"
+              opacity="0.68"
+            />
+          </motion.g>
+        </g>
+
+        {/* Right wing hinged strictly at thorax (30, 26) via translate + left-center fill-box origin */}
+        <g transform="translate(30, 26)">
+          <motion.g
+            style={{
+              transformBox: "fill-box",
+              transformOrigin: "0% 45%",
+            }}
+            animate={{ scaleX: [1, 0.2, 1], rotate: [0, -3, 0] }}
+            transition={{
+              duration: cfg.wingSpeed,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+          >
+            <path
+              d="M0 -1 C8 -18, 26 -22, 27 -8 C28 2, 14 6, 0 3 Z"
+              fill={light}
+              stroke={deep}
+              strokeWidth="0.7"
+              opacity="0.94"
+            />
+            <path
+              d="M0.5 3 C12 5, 20 13, 16 19 C11 23, 3 15, 0.5 5 Z"
+              fill={deep}
+              opacity="0.8"
+            />
+            <path
+              d="M4 -4 C12 -12, 20 -12, 22 -6"
+              stroke="#FFF4F7"
+              strokeWidth="0.85"
+              opacity="0.68"
+            />
+          </motion.g>
+        </g>
+
+        {/* Body & antennae rendered on top so wing joints stay cleanly welded */}
         <motion.g
-          style={{ transformOrigin: "30px 26px" }}
-          animate={{ scaleX: [1, 0.22, 1] }}
+          animate={{ y: [0, -0.8, 0] }}
           transition={{
             duration: cfg.wingSpeed,
             repeat: Infinity,
             ease: "easeInOut",
           }}
         >
+          <ellipse cx="30" cy="27" rx="1.9" ry="8.5" fill="#9E4F69" />
+          <ellipse cx="30" cy="25" rx="0.8" ry="4" fill="#FDE4EC" opacity="0.35" />
+          <circle cx="30" cy="18.2" r="1.9" fill="#8C425B" />
           <path
-            d="M30 25 C22 8, 4 4, 3 18 C2 28, 16 32, 30 29 Z"
-            fill={light}
-            stroke={deep}
-            strokeWidth="0.7"
-            opacity="0.92"
+            d="M29.2 17 Q26 11 23 10.5 M30.8 17 Q34 11 37 10.5"
+            stroke="#9E4F69"
+            strokeWidth="0.85"
+            strokeLinecap="round"
           />
-          <path
-            d="M29 29 C18 31, 10 39, 14 45 C19 49, 27 41, 29 31 Z"
-            fill={deep}
-            opacity="0.78"
-          />
-          <path
-            d="M26 22 C18 14, 10 14, 8 20"
-            stroke="#FFF4F7"
-            strokeWidth="0.8"
-            opacity="0.65"
-          />
+          <circle cx="22.8" cy="10.4" r="0.9" fill="#9E4F69" />
+          <circle cx="37.2" cy="10.4" r="0.9" fill="#9E4F69" />
         </motion.g>
-
-        {/* Right wing flapping */}
-        <motion.g
-          style={{ transformOrigin: "30px 26px" }}
-          animate={{ scaleX: [1, 0.22, 1] }}
-          transition={{
-            duration: cfg.wingSpeed,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        >
-          <path
-            d="M30 25 C38 8, 56 4, 57 18 C58 28, 44 32, 30 29 Z"
-            fill={light}
-            stroke={deep}
-            strokeWidth="0.7"
-            opacity="0.92"
-          />
-          <path
-            d="M31 29 C42 31, 50 39, 46 45 C41 49, 33 41, 31 31 Z"
-            fill={deep}
-            opacity="0.78"
-          />
-          <path
-            d="M34 22 C42 14, 50 14, 52 20"
-            stroke="#FFF4F7"
-            strokeWidth="0.8"
-            opacity="0.65"
-          />
-        </motion.g>
-
-        {/* Body & antennae */}
-        <ellipse cx="30" cy="27" rx="1.8" ry="8.5" fill="#B5657E" />
-        <path
-          d="M29 19 Q26 12 23 11 M31 19 Q34 12 37 11"
-          stroke="#B5657E"
-          strokeWidth="0.8"
-          strokeLinecap="round"
-        />
       </svg>
     </motion.div>
   );
