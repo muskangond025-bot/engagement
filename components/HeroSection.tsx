@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { RotateCcw } from "lucide-react";
 import { RosePetals } from "./RosePetals";
 
 const VIDEO_SRC = "https://thinkingods.com/demos/peacock-hero/hero.mp4";
@@ -13,12 +12,6 @@ const VIDEO_SRC = "https://thinkingods.com/demos/peacock-hero/hero.mp4";
  * Adjust this value if your clip opens at a different second.
  */
 const REVEAL_AT = 6.0;
-
-/**
- * Seconds into hero.mp4 when the fan is fully open and the giant word behind
- * the bird fades out so stray letter edges never bleed through the feathers.
- */
-const FAN_OPEN = 7.0;
 
 interface HeroSectionProps {
   isRevealed: boolean;
@@ -110,8 +103,7 @@ function ShimmerCoupleName({
 
 /**
  * Samples the top-right corner patch (94% x, 12% y, 4% × 4%) of the video frame
- * into a 1×1 canvas and writes `--peacock-bg` and `--peacock-ghost` (× 0.8) so
- * the behind-the-bird mix-blend-mode word always keeps clean contrast.
+ * into a 1×1 canvas and writes `--peacock-bg` so overlay gradients match the footage.
  */
 function sampleBackdropFromVideo(
   video: HTMLVideoElement,
@@ -143,17 +135,12 @@ function sampleBackdropFromVideo(
     const data = ctx.getImageData(0, 0, 1, 1).data;
     if (data[3] < 200) return;
 
-    const r = data[0];
-    const g = data[1];
-    const b = data[2];
-    const gr = Math.round(r * 0.8);
-    const gg = Math.round(g * 0.8);
-    const gb = Math.round(b * 0.8);
-
-    heroEl.style.setProperty("--peacock-bg", `rgb(${r}, ${g}, ${b})`);
-    heroEl.style.setProperty("--peacock-ghost", `rgb(${gr}, ${gg}, ${gb})`);
+    heroEl.style.setProperty(
+      "--peacock-bg",
+      `rgb(${data[0]}, ${data[1]}, ${data[2]})`
+    );
   } catch {
-    // Keep CSS fallback tokens if pixel readback is blocked (e.g. file://).
+    // Keep CSS fallback token if pixel readback is blocked (e.g. file://).
   }
 }
 
@@ -162,14 +149,10 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const uiRevealedRef = useRef(false);
-  const fannedRef = useRef(false);
   const startedRef = useRef(false);
   const fallbackTimerRef = useRef<number | null>(null);
 
-  const [isPlaying, setIsPlaying] = useState(false);
   const [uiRevealed, setUiRevealed] = useState(false);
-  const [isFanned, setIsFanned] = useState(false);
-  const [needsTapToPlay, setNeedsTapToPlay] = useState(false);
   const [isReduced, setIsReduced] = useState(false);
 
   const clearFallbackTimer = useCallback(() => {
@@ -186,12 +169,6 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
     setUiRevealed(true);
   }, [clearFallbackTimer]);
 
-  const triggerFanned = useCallback(() => {
-    if (fannedRef.current) return;
-    fannedRef.current = true;
-    setIsFanned(true);
-  }, []);
-
   const attemptPlay = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -199,47 +176,12 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
     // Some browsers ignore the muted attribute alone before play().
     video.muted = true;
     const playPromise = video.play();
-    if (playPromise && typeof playPromise.then === "function") {
-      playPromise
-        .then(() => {
-          setNeedsTapToPlay(false);
-          setIsPlaying(true);
-        })
-        .catch(() => {
-          setNeedsTapToPlay(true);
-        });
-    } else {
-      setIsPlaying(true);
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {
+        // Reveal gracefully via fallback timer even if autoplay is blocked.
+      });
     }
   }, []);
-
-  const handleManualPlay = () => {
-    setNeedsTapToPlay(false);
-    attemptPlay();
-  };
-
-  const handleReplay = () => {
-    const video = videoRef.current;
-    uiRevealedRef.current = false;
-    fannedRef.current = false;
-    setUiRevealed(false);
-    setIsFanned(false);
-    setIsPlaying(false);
-    clearFallbackTimer();
-
-    if (video) {
-      try {
-        video.currentTime = 0;
-      } catch {
-        // Ignore seek errors before metadata is ready.
-      }
-      fallbackTimerRef.current = window.setTimeout(() => {
-        triggerFanned();
-        triggerReveal();
-      }, 12000);
-      attemptPlay();
-    }
-  };
 
   useEffect(() => {
     const video = videoRef.current;
@@ -262,18 +204,13 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
       if (video.currentTime >= REVEAL_AT && !uiRevealedRef.current) {
         triggerReveal();
       }
-      if (video.currentTime >= FAN_OPEN && !fannedRef.current) {
-        triggerFanned();
-      }
     };
 
     const onEnded = () => {
-      triggerFanned();
       triggerReveal();
     };
 
     const onError = () => {
-      triggerFanned();
       triggerReveal();
     };
 
@@ -298,7 +235,6 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
           } catch {
             // Ignore seek failures.
           }
-          triggerFanned();
           triggerReveal();
         };
         if (video.readyState >= 1) {
@@ -310,7 +246,6 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
       } else {
         // Hard 12s safety timeout so the hero can never stay blank
         fallbackTimerRef.current = window.setTimeout(() => {
-          triggerFanned();
           triggerReveal();
         }, 12000);
         attemptPlay();
@@ -324,7 +259,7 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
       video.removeEventListener("ended", onEnded);
       video.removeEventListener("error", onError);
     };
-  }, [attemptPlay, clearFallbackTimer, isRevealed, triggerFanned, triggerReveal]);
+  }, [attemptPlay, clearFallbackTimer, isRevealed, triggerReveal]);
 
   return (
     <section
@@ -333,9 +268,7 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
       aria-label="Wedding Hero - Southern Serenade"
       className={[
         "peacock-hero relative flex min-h-[100svh] w-full select-none flex-col items-center overflow-hidden text-center",
-        isPlaying ? "is-playing" : "",
         uiRevealed ? "is-revealed" : "",
-        isFanned ? "is-fanned" : "",
         isReduced ? "is-reduced" : "",
       ]
         .filter(Boolean)
@@ -356,14 +289,6 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
         style={{ objectPosition: "50% 38%" }}
       />
 
-      {/* Giant serif word optically BEHIND the bird via mix-blend-mode: darken */}
-      <div
-        aria-hidden="true"
-        className="peacock-ghost-word pointer-events-none absolute inset-x-0 z-[1] text-center font-[family-name:var(--font-display)] uppercase"
-      >
-        PEACOCK
-      </div>
-
       {/* color-mix() legibility gradients tied dynamically to sampled --peacock-bg → #F8F3EA */}
       <div
         aria-hidden="true"
@@ -372,30 +297,6 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
 
       {/* Subtle falling watercolor rose petals drifting over the scene */}
       <RosePetals count={14} />
-
-      {/* Autoplay-blocked frosted fallback pill */}
-      {needsTapToPlay && (
-        <button
-          type="button"
-          onClick={handleManualPlay}
-          className="absolute left-1/2 top-[28%] z-30 inline-flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-2 rounded-full border border-[#10201F]/15 bg-[#F3F0E7]/80 px-5 py-2 font-[family-name:var(--font-cinzel)] text-[10.5px] font-bold tracking-[0.18em] text-[#731924] uppercase shadow-[0_12px_30px_rgba(16,32,31,0.16)] backdrop-blur-md transition hover:scale-[1.03] hover:bg-[#F3F0E7]"
-        >
-          <span aria-hidden="true">▶</span> Play intro
-        </button>
-      )}
-
-      {/* Discreet frosted replay pill in top-right corner once revealed */}
-      <button
-        type="button"
-        onClick={handleReplay}
-        title="Replay peacock entrance"
-        aria-label="Replay peacock intro animation"
-        className="rv absolute right-3.5 top-3.5 z-30 inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#C5A059]/45 bg-[#FAF6EF]/75 px-2.5 py-1 font-[family-name:var(--font-cinzel)] text-[8.5px] font-bold tracking-[0.16em] text-[#731924] uppercase shadow-sm backdrop-blur-md transition hover:border-[#731924] hover:bg-[#FAF6EF]"
-        style={{ "--d": 8 } as React.CSSProperties}
-      >
-        <RotateCcw className="h-2.5 w-2.5" />
-        Replay
-      </button>
 
       {/* Centered Southern Serenade wedding typography stack revealing smoothly as the fan opens */}
       <div className="relative z-20 flex w-full max-w-[360px] flex-col items-center">

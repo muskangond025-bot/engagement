@@ -313,7 +313,7 @@ interface CountdownSectionProps {
  * petals, and a real ticking countdown targeting a future wedding date.
  */
 export function CountdownSection({
-  targetDateTimeISO = "2027-02-14T11:00:00",
+  targetDateTimeISO = "2027-01-01T00:00:00+05:30",
 }: CountdownSectionProps) {
   const [timeLeft, setTimeLeft] = useState<TimeRemaining>({
     days: 0,

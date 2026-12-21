@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { CalendarPlus, PenLine, RotateCcw } from "lucide-react";
@@ -506,6 +506,7 @@ function WaxSealStamp({ isAttending }: { isAttending: boolean }) {
  * the twin swan wings smoothly outward to reveal the RSVP card inside.
  */
 export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
+  const sectionRef = useRef<HTMLElement>(null);
   const [isGateOpen, setIsGateOpen] = useState(false);
   const [showFlare, setShowFlare] = useState(false);
   const [guestName, setGuestName] = useState("");
@@ -529,16 +530,54 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
     [guestName, guestCount]
   );
 
-  const handleOpenGate = () => {
-    if (isGateOpen) return;
-    setShowFlare(true);
-    window.setTimeout(() => {
-      setIsGateOpen(true);
-    }, 180);
-    window.setTimeout(() => {
-      setShowFlare(false);
-    }, 1200);
-  };
+  const handleOpenGate = useCallback(() => {
+    setIsGateOpen((prev) => {
+      if (prev) return prev;
+      setShowFlare(true);
+      window.setTimeout(() => {
+        setShowFlare(false);
+      }, 1200);
+      return true;
+    });
+  }, []);
+
+  // Automatically slide the swan-wing gatefold open every time the user scrolls into #rsvp,
+  // and reset silently when scrolling away so it smoothly opens again on every visit.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+
+    let openTimer: number | null = null;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+
+        if (entry.isIntersecting) {
+          if (openTimer !== null) window.clearTimeout(openTimer);
+          openTimer = window.setTimeout(() => {
+            handleOpenGate();
+          }, 380);
+        } else {
+          if (openTimer !== null) {
+            window.clearTimeout(openTimer);
+            openTimer = null;
+          }
+          setIsGateOpen(false);
+          setShowFlare(false);
+        }
+      },
+      { threshold: 0.28 }
+    );
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      if (openTimer !== null) {
+        window.clearTimeout(openTimer);
+      }
+    };
+  }, [handleOpenGate]);
 
   const handleCloseGate = () => {
     setIsGateOpen(false);
@@ -615,6 +654,7 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
       </div>
 
       <section
+        ref={sectionRef}
         id="rsvp"
         aria-label="RSVP - Southern Serenade"
         className="relative z-10 flex min-h-[100svh] w-full select-none flex-col items-center justify-center overflow-hidden px-3 py-14 sm:px-5 sm:py-16"
@@ -1075,7 +1115,7 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
                 : undefined
             }
           >
-            {/* LEFT SWAN WING DOOR (HD razor-sharp embossed swans; fades out cleanly when open) */}
+            {/* LEFT SWAN WING DOOR (smoothly slides open outward on every scroll visit) */}
             <motion.div
               aria-hidden="true"
               className="absolute inset-0 origin-left will-change-transform"
@@ -1084,13 +1124,17 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
                 transformStyle: "preserve-3d",
               }}
               animate={{
-                rotateY: isGateOpen ? -68 : 0,
-                x: isGateOpen ? "-85%" : "0%",
+                rotateY: isGateOpen ? -24 : 0,
+                x: isGateOpen ? "-102%" : "0%",
                 opacity: isGateOpen ? 0 : 1,
               }}
               transition={{
-                duration: 1.25,
-                ease: [0.22, 1, 0.36, 1],
+                duration: isGateOpen ? 1.55 : 0.45,
+                ease: [0.16, 1, 0.3, 1],
+                opacity: {
+                  duration: isGateOpen ? 0.55 : 0.25,
+                  delay: isGateOpen ? 0.95 : 0,
+                },
               }}
             >
               <Image
@@ -1110,7 +1154,7 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
               />
             </motion.div>
 
-            {/* RIGHT SWAN WING DOOR (HD razor-sharp embossed swans; fades out cleanly when open) */}
+            {/* RIGHT SWAN WING DOOR (smoothly slides open outward on every scroll visit) */}
             <motion.div
               aria-hidden="true"
               className="absolute inset-0 origin-right will-change-transform"
@@ -1119,13 +1163,17 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
                 transformStyle: "preserve-3d",
               }}
               animate={{
-                rotateY: isGateOpen ? 68 : 0,
-                x: isGateOpen ? "85%" : "0%",
+                rotateY: isGateOpen ? 24 : 0,
+                x: isGateOpen ? "102%" : "0%",
                 opacity: isGateOpen ? 0 : 1,
               }}
               transition={{
-                duration: 1.25,
-                ease: [0.22, 1, 0.36, 1],
+                duration: isGateOpen ? 1.55 : 0.45,
+                ease: [0.16, 1, 0.3, 1],
+                opacity: {
+                  duration: isGateOpen ? 0.55 : 0.25,
+                  delay: isGateOpen ? 0.95 : 0,
+                },
               }}
             >
               <Image
