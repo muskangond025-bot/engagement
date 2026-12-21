@@ -1,9 +1,24 @@
 "use client";
 
-import React from "react";
-import Image from "next/image";
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { RotateCcw } from "lucide-react";
 import { RosePetals } from "./RosePetals";
+
+const VIDEO_SRC = "https://thinkingods.com/demos/peacock-hero/hero.mp4";
+
+/**
+ * Seconds into hero.mp4 when the peacock fan starts opening and the wedding
+ * invitation typography reveals smoothly below the bird.
+ * Adjust this value if your clip opens at a different second.
+ */
+const REVEAL_AT = 6.0;
+
+/**
+ * Seconds into hero.mp4 when the fan is fully open and the giant word behind
+ * the bird fades out so stray letter edges never bleed through the feathers.
+ */
+const FAN_OPEN = 7.0;
 
 interface HeroSectionProps {
   isRevealed: boolean;
@@ -93,105 +108,326 @@ function ShimmerCoupleName({
   );
 }
 
-const stackVariants = {
-  hidden: {},
-  show: {
-    transition: {
-      staggerChildren: 0.35,
-    },
-  },
-};
+/**
+ * Samples the top-right corner patch (94% x, 12% y, 4% × 4%) of the video frame
+ * into a 1×1 canvas and writes `--peacock-bg` and `--peacock-ghost` (× 0.8) so
+ * the behind-the-bird mix-blend-mode word always keeps clean contrast.
+ */
+function sampleBackdropFromVideo(
+  video: HTMLVideoElement,
+  heroEl: HTMLElement
+) {
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  if (!vw || !vh) return;
 
-const itemVariants = {
-  hidden: { opacity: 0, y: 12 },
-  show: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 2.2,
-      ease: [0.22, 1, 0.36, 1] as const,
-    },
-  },
-};
+  try {
+    const c = document.createElement("canvas");
+    c.width = 1;
+    c.height = 1;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return;
+
+    ctx.drawImage(
+      video,
+      vw * 0.94,
+      vh * 0.12,
+      Math.max(1, vw * 0.04),
+      Math.max(1, vh * 0.04),
+      0,
+      0,
+      1,
+      1
+    );
+
+    const data = ctx.getImageData(0, 0, 1, 1).data;
+    if (data[3] < 200) return;
+
+    const r = data[0];
+    const g = data[1];
+    const b = data[2];
+    const gr = Math.round(r * 0.8);
+    const gg = Math.round(g * 0.8);
+    const gb = Math.round(b * 0.8);
+
+    heroEl.style.setProperty("--peacock-bg", `rgb(${r}, ${g}, ${b})`);
+    heroEl.style.setProperty("--peacock-ghost", `rgb(${gr}, ${gg}, ${gb})`);
+  } catch {
+    // Keep CSS fallback tokens if pixel readback is blocked (e.g. file://).
+  }
+}
 
 export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
-  const { scrollY } = useScroll();
-  const rawY = useTransform(scrollY, [0, 800], ["0%", "-4%"]);
-  const parallaxY = useSpring(rawY, { stiffness: 55, damping: 18 });
+  const heroRef = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const uiRevealedRef = useRef(false);
+  const fannedRef = useRef(false);
+  const startedRef = useRef(false);
+  const fallbackTimerRef = useRef<number | null>(null);
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [uiRevealed, setUiRevealed] = useState(false);
+  const [isFanned, setIsFanned] = useState(false);
+  const [needsTapToPlay, setNeedsTapToPlay] = useState(false);
+  const [isReduced, setIsReduced] = useState(false);
+
+  const clearFallbackTimer = useCallback(() => {
+    if (fallbackTimerRef.current !== null) {
+      window.clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
+  }, []);
+
+  const triggerReveal = useCallback(() => {
+    if (uiRevealedRef.current) return;
+    uiRevealedRef.current = true;
+    clearFallbackTimer();
+    setUiRevealed(true);
+  }, [clearFallbackTimer]);
+
+  const triggerFanned = useCallback(() => {
+    if (fannedRef.current) return;
+    fannedRef.current = true;
+    setIsFanned(true);
+  }, []);
+
+  const attemptPlay = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    // Some browsers ignore the muted attribute alone before play().
+    video.muted = true;
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.then === "function") {
+      playPromise
+        .then(() => {
+          setNeedsTapToPlay(false);
+          setIsPlaying(true);
+        })
+        .catch(() => {
+          setNeedsTapToPlay(true);
+        });
+    } else {
+      setIsPlaying(true);
+    }
+  }, []);
+
+  const handleManualPlay = () => {
+    setNeedsTapToPlay(false);
+    attemptPlay();
+  };
+
+  const handleReplay = () => {
+    const video = videoRef.current;
+    uiRevealedRef.current = false;
+    fannedRef.current = false;
+    setUiRevealed(false);
+    setIsFanned(false);
+    setIsPlaying(false);
+    clearFallbackTimer();
+
+    if (video) {
+      try {
+        video.currentTime = 0;
+      } catch {
+        // Ignore seek errors before metadata is ready.
+      }
+      fallbackTimerRef.current = window.setTimeout(() => {
+        triggerFanned();
+        triggerReveal();
+      }, 12000);
+      attemptPlay();
+    }
+  };
+
+  useEffect(() => {
+    const video = videoRef.current;
+    const heroEl = heroRef.current;
+    if (!video || !heroEl) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced) {
+      queueMicrotask(() => setIsReduced(true));
+    }
+
+    const onLoadedData = () => {
+      sampleBackdropFromVideo(video, heroEl);
+    };
+
+    const onTimeUpdate = () => {
+      if (video.currentTime >= REVEAL_AT && !uiRevealedRef.current) {
+        triggerReveal();
+      }
+      if (video.currentTime >= FAN_OPEN && !fannedRef.current) {
+        triggerFanned();
+      }
+    };
+
+    const onEnded = () => {
+      triggerFanned();
+      triggerReveal();
+    };
+
+    const onError = () => {
+      triggerFanned();
+      triggerReveal();
+    };
+
+    video.addEventListener("loadeddata", onLoadedData);
+    video.addEventListener("timeupdate", onTimeUpdate);
+    video.addEventListener("ended", onEnded);
+    video.addEventListener("error", onError);
+
+    if (video.readyState >= 2) {
+      sampleBackdropFromVideo(video, heroEl);
+    }
+
+    if (isRevealed && !startedRef.current) {
+      startedRef.current = true;
+
+      if (prefersReduced) {
+        const jumpToEnd = () => {
+          try {
+            if (Number.isFinite(video.duration) && video.duration > 0) {
+              video.currentTime = Math.max(0, video.duration - 0.05);
+            }
+          } catch {
+            // Ignore seek failures.
+          }
+          triggerFanned();
+          triggerReveal();
+        };
+        if (video.readyState >= 1) {
+          jumpToEnd();
+        } else {
+          video.addEventListener("loadedmetadata", jumpToEnd, { once: true });
+          window.setTimeout(jumpToEnd, 2000);
+        }
+      } else {
+        // Hard 12s safety timeout so the hero can never stay blank
+        fallbackTimerRef.current = window.setTimeout(() => {
+          triggerFanned();
+          triggerReveal();
+        }, 12000);
+        attemptPlay();
+      }
+    }
+
+    return () => {
+      clearFallbackTimer();
+      video.removeEventListener("loadeddata", onLoadedData);
+      video.removeEventListener("timeupdate", onTimeUpdate);
+      video.removeEventListener("ended", onEnded);
+      video.removeEventListener("error", onError);
+    };
+  }, [attemptPlay, clearFallbackTimer, isRevealed, triggerFanned, triggerReveal]);
 
   return (
     <section
+      ref={heroRef}
       id="hero"
       aria-label="Wedding Hero - Southern Serenade"
-      className="relative flex min-h-[100svh] w-full select-none flex-col items-center overflow-hidden bg-[#F8F3EA] text-center"
+      className={[
+        "peacock-hero relative flex min-h-[100svh] w-full select-none flex-col items-center overflow-hidden text-center",
+        isPlaying ? "is-playing" : "",
+        uiRevealed ? "is-revealed" : "",
+        isFanned ? "is-fanned" : "",
+        isReduced ? "is-reduced" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       style={{
-        padding: "clamp(362px, 46svh, 430px) 16px 46px",
+        padding: "clamp(310px, 42svh, 400px) 16px 52px",
       }}
     >
-      {/* Top-anchored watercolor artwork with smooth spring scroll parallax */}
-      <motion.div
+      {/* Full-bleed animated peacock background video (no loop: holds final open-fan frame) */}
+      <video
+        ref={videoRef}
+        src={VIDEO_SRC}
+        muted
+        playsInline
+        preload="auto"
+        crossOrigin="anonymous"
+        className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover"
+        style={{ objectPosition: "50% 34%" }}
+      />
+
+      {/* Giant serif word optically BEHIND the bird via mix-blend-mode: darken */}
+      <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 origin-top overflow-hidden"
-        style={{ y: parallaxY }}
+        className="peacock-ghost-word pointer-events-none absolute inset-x-0 z-[1] text-center font-[family-name:var(--font-display)] uppercase"
       >
-        <div className="relative mx-auto aspect-[3/4] w-full origin-top scale-[1.03]">
-          <Image
-            src="/images/hero-southern-serenade-v4.jpg"
-            alt="South Indian Traditional Wedding Artwork"
-            fill
-            priority
-            unoptimized
-            sizes="(max-width: 1024px) 100vw, 480px"
-            className="block object-cover object-top"
-            style={{ transform: "translateY(-7.5%)" }}
-          />
-          {/* Subtle seamless bottom fade into #F8F3EA */}
-          <div
-            className="absolute inset-x-0 bottom-0 h-20"
-            style={{
-              background:
-                "linear-gradient(to bottom, rgba(248,243,234,0) 0%, #F8F3EA 100%)",
-            }}
-          />
-        </div>
-      </motion.div>
+        PEACOCK
+      </div>
 
-      {/* 20 deterministic falling watercolor rose petals */}
-      <RosePetals count={20} />
+      {/* color-mix() legibility gradients tied dynamically to sampled --peacock-bg → #F8F3EA */}
+      <div
+        aria-hidden="true"
+        className="peacock-overlay pointer-events-none absolute inset-0 z-[2]"
+      />
 
-      {/* Centered lower-half wedding typography stack */}
-      <motion.div
-        variants={stackVariants}
-        initial="hidden"
-        animate={isRevealed ? "show" : "hidden"}
-        className="relative z-20 flex w-full max-w-[360px] flex-col items-center"
+      {/* Subtle falling watercolor rose petals drifting over the scene */}
+      <RosePetals count={14} />
+
+      {/* Autoplay-blocked frosted fallback pill */}
+      {needsTapToPlay && (
+        <button
+          type="button"
+          onClick={handleManualPlay}
+          className="absolute left-1/2 top-[28%] z-30 inline-flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-2 rounded-full border border-[#10201F]/15 bg-[#F3F0E7]/80 px-5 py-2 font-[family-name:var(--font-cinzel)] text-[10.5px] font-bold tracking-[0.18em] text-[#731924] uppercase shadow-[0_12px_30px_rgba(16,32,31,0.16)] backdrop-blur-md transition hover:scale-[1.03] hover:bg-[#F3F0E7]"
+        >
+          <span aria-hidden="true">▶</span> Play intro
+        </button>
+      )}
+
+      {/* Discreet frosted replay pill in top-right corner once revealed */}
+      <button
+        type="button"
+        onClick={handleReplay}
+        title="Replay peacock entrance"
+        aria-label="Replay peacock intro animation"
+        className="rv absolute right-3.5 top-3.5 z-30 inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#C5A059]/45 bg-[#FAF6EF]/75 px-2.5 py-1 font-[family-name:var(--font-cinzel)] text-[8.5px] font-bold tracking-[0.16em] text-[#731924] uppercase shadow-sm backdrop-blur-md transition hover:border-[#731924] hover:bg-[#FAF6EF]"
+        style={{ "--d": 8 } as React.CSSProperties}
       >
+        <RotateCcw className="h-2.5 w-2.5" />
+        Replay
+      </button>
+
+      {/* Centered Southern Serenade wedding typography stack revealing smoothly as the fan opens */}
+      <div className="relative z-20 flex w-full max-w-[360px] flex-col items-center">
         {/* 1. Eyebrow */}
-        <motion.p
-          variants={itemVariants}
-          className="mb-[2px] font-[family-name:var(--font-cinzel)] text-[11px] font-bold leading-[1.5] tracking-[0.30em] text-[#8B6834] uppercase"
+        <p
+          className="rv mb-[2px] font-[family-name:var(--font-cinzel)] text-[11px] font-bold leading-[1.5] tracking-[0.30em] text-[#8B6834] uppercase"
+          style={{ "--d": 0 } as React.CSSProperties}
         >
           THE WEDDING OF
-        </motion.p>
+        </p>
 
         {/* 2. Top Divider */}
-        <motion.div variants={itemVariants} className="mb-[2px]">
+        <div
+          className="rv mb-[2px]"
+          style={{ "--d": 1 } as React.CSSProperties}
+        >
           <LotusDivider width={110} />
-        </motion.div>
+        </div>
 
         {/* 3. Groom Name */}
-        <motion.div
-          variants={itemVariants}
+        <div
           aria-label="Abhishek"
-          className="box-border w-full px-[6px]"
+          className="rv box-border w-full px-[6px]"
+          style={{ "--d": 2 } as React.CSSProperties}
         >
           <ShimmerCoupleName name="ABHISHEK" />
-        </motion.div>
+        </div>
 
         {/* 4. Calligraphic Ampersand Row */}
-        <motion.div
-          variants={itemVariants}
-          className="flex w-full items-center justify-center gap-[14px]"
+        <div
+          className="rv flex w-full items-center justify-center gap-[14px]"
+          style={{ "--d": 3 } as React.CSSProperties}
         >
           <span
             className="h-[0.8px] w-[32px]"
@@ -208,34 +444,37 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
               background: "linear-gradient(to left, transparent, #C5A059)",
             }}
           />
-        </motion.div>
+        </div>
 
         {/* 5. Bride Name */}
-        <motion.div
-          variants={itemVariants}
+        <div
           aria-label="Anaya"
-          className="box-border w-full px-[6px]"
+          className="rv box-border w-full px-[6px]"
+          style={{ "--d": 4 } as React.CSSProperties}
         >
           <ShimmerCoupleName name="ANAYA" delayed />
-        </motion.div>
+        </div>
 
         {/* 6. Subtitle */}
-        <motion.p
-          variants={itemVariants}
-          className="mb-[2px] mt-[3px] font-[family-name:var(--font-cinzel)] text-[9.5px] font-bold leading-[1.5] tracking-[0.30em] text-[#8B6834] uppercase"
+        <p
+          className="rv mb-[2px] mt-[3px] font-[family-name:var(--font-cinzel)] text-[9.5px] font-bold leading-[1.5] tracking-[0.30em] text-[#8B6834] uppercase"
+          style={{ "--d": 5 } as React.CSSProperties}
         >
           ARE GETTING MARRIED
-        </motion.p>
+        </p>
 
         {/* 7. Bottom Divider */}
-        <motion.div variants={itemVariants} className="mb-[2px]">
+        <div
+          className="rv mb-[2px]"
+          style={{ "--d": 5 } as React.CSSProperties}
+        >
           <LotusDivider width={100} />
-        </motion.div>
+        </div>
 
         {/* 8. Date & Time Block */}
-        <motion.div
-          variants={itemVariants}
-          className="mb-[2px] mt-[1px] flex w-full max-w-[320px] flex-col items-center justify-center"
+        <div
+          className="rv mb-[2px] mt-[1px] flex w-full max-w-[320px] flex-col items-center justify-center"
+          style={{ "--d": 6 } as React.CSSProperties}
         >
           <span className="mb-[2px] font-[family-name:var(--font-cinzel)] text-[10.5px] font-bold leading-[1.5] tracking-[0.32em] text-[#8B6834] uppercase">
             NOVEMBER
@@ -284,7 +523,6 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
 
             {/* Center jewel: antique-gold scalloped crest medallion cradling 26 */}
             <div className="relative flex h-[62px] w-[62px] shrink-0 items-center justify-center">
-              {/* Soft warm halo */}
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute -inset-[4px] rounded-full"
@@ -294,7 +532,6 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
                 }}
               />
 
-              {/* Rotating dashed outer gold filigree ring */}
               <motion.svg
                 aria-hidden="true"
                 viewBox="0 0 80 80"
@@ -318,7 +555,6 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
                 <circle cx="3" cy="40" r="1.7" fill="#C5A059" />
               </motion.svg>
 
-              {/* Inner gilded diamond-cut bezel */}
               <span
                 aria-hidden="true"
                 className="absolute inset-[5px] rounded-full border border-[#C5A059]/85 shadow-[inset_0_0_12px_rgba(197,160,89,0.22),0_4px_14px_rgba(115,25,36,0.12)]"
@@ -328,13 +564,11 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
                 }}
               />
 
-              {/* Delicate inner ring */}
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-[8.5px] rounded-full border border-[#C5A059]/35"
               />
 
-              {/* Subtle sweeping champagne sheen across the medallion */}
               <motion.span
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-[5px] overflow-hidden rounded-full"
@@ -358,7 +592,6 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
                 />
               </motion.span>
 
-              {/* Embossed crimson numeral 26 */}
               <span className="relative z-10 -translate-y-[1px] font-[family-name:var(--font-display)] text-[1.95rem] font-bold leading-none tracking-[0.02em] text-[#731924] drop-shadow-[0_1px_0_rgba(255,252,244,0.9)]">
                 26
               </span>
@@ -407,12 +640,12 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
           <span className="mt-[2px] font-[family-name:var(--font-cormorant)] text-[13px] font-semibold leading-[1.5] tracking-[0.16em] text-[#8B6834] uppercase">
             11:00 AM ONWARDS
           </span>
-        </motion.div>
+        </div>
 
         {/* 9. Location Pin & Venue Lockup */}
-        <motion.div
-          variants={itemVariants}
-          className="mt-[2px] flex max-w-[92%] flex-col items-center text-center"
+        <div
+          className="rv mt-[2px] flex max-w-[92%] flex-col items-center text-center"
+          style={{ "--d": 7 } as React.CSSProperties}
         >
           <div className="mb-[2px]">
             <svg
@@ -431,24 +664,22 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
           <p className="font-[family-name:var(--font-cinzel)] text-[10px] font-bold leading-[1.15] tracking-[0.18em] text-[#8B6834] uppercase">
             HYDERABAD, TELANGANA
           </p>
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
 
-      {/* Scroll prompt anchored cleanly below venue with zero overlap */}
-      <motion.button
+      {/* Scroll prompt anchored cleanly below venue */}
+      <button
         type="button"
         onClick={onScrollNext}
-        initial={{ opacity: 0 }}
-        animate={isRevealed ? { opacity: 1 } : { opacity: 0 }}
-        transition={{ delay: 2.8, duration: 1.2 }}
-        className="absolute bottom-[clamp(8px,1.8vh,16px)] left-1/2 z-20 flex -translate-x-1/2 cursor-pointer flex-col items-center gap-[2px] outline-none focus-visible:ring-2 focus-visible:ring-[#731924]"
+        className="rv absolute bottom-[clamp(10px,2vh,18px)] left-1/2 z-20 flex -translate-x-1/2 cursor-pointer flex-col items-center gap-[2px] outline-none focus-visible:ring-2 focus-visible:ring-[#731924]"
+        style={{ "--d": 8 } as React.CSSProperties}
       >
         <motion.span
           animate={{ y: [0, 4, 0] }}
           transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
           className="flex flex-col items-center gap-[2px]"
         >
-          <span className="font-[family-name:var(--font-cinzel)] text-[9.5px] font-bold tracking-[0.24em] text-[#8B6834] opacity-75 uppercase">
+          <span className="font-[family-name:var(--font-cinzel)] text-[9.5px] font-bold tracking-[0.24em] text-[#8B6834] opacity-80 uppercase">
             SCROLL
           </span>
           <svg
@@ -459,13 +690,13 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
             stroke="#8B6834"
             strokeWidth="1.5"
             strokeLinecap="round"
-            style={{ opacity: 0.75 }}
+            style={{ opacity: 0.8 }}
             aria-hidden="true"
           >
             <path d="M1 1.5 L8 8 L15 1.5" />
           </svg>
         </motion.span>
-      </motion.button>
+      </button>
     </section>
   );
 }

@@ -53,7 +53,7 @@ export default function Home() {
           onOpen={handleOpenEnvelope}
         />
 
-        {/* Phase 2: Main Hero */}
+        {/* Phase 2: Main Hero with animated peacock video backdrop */}
         <HeroSection
           isRevealed={isEnvelopeOpen}
           onScrollNext={handleScrollNext}
