@@ -557,7 +557,7 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
           if (openTimer !== null) window.clearTimeout(openTimer);
           openTimer = window.setTimeout(() => {
             handleOpenGate();
-          }, 380);
+          }, 650);
         } else {
           if (openTimer !== null) {
             window.clearTimeout(openTimer);
@@ -668,9 +668,13 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
           <motion.div
             animate={{
               opacity: isGateOpen ? 1 : 0.15,
-              scale: isGateOpen ? 1 : 0.96,
+              scale: isGateOpen ? 1 : 0.97,
             }}
-            transition={{ duration: 0.9, delay: isGateOpen ? 0.3 : 0, ease: [0.22, 1, 0.36, 1] }}
+            transition={{
+              duration: isGateOpen ? 1.8 : 0.6,
+              delay: isGateOpen ? 0.35 : 0,
+              ease: [0.42, 0, 0.28, 1],
+            }}
             className="relative z-20 overflow-hidden rounded-[28px] border border-[#C5A059]/65 bg-[#FCF5F1] px-5 pb-7 pt-0 shadow-[0_22px_54px_rgba(115,25,36,0.16)] sm:px-8 sm:pb-8 sm:pt-0"
           >
             {/* Inner gilded hairline frame + corner pearl beads echoing Stage 5 */}
@@ -1115,25 +1119,26 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
                 : undefined
             }
           >
-            {/* LEFT SWAN WING DOOR (smoothly slides open outward on every scroll visit) */}
+            {/* LEFT SWAN WING DOOR (travels exact -52% half-width slowly & smoothly with pure GPU slide) */}
             <motion.div
               aria-hidden="true"
-              className="absolute inset-0 origin-left will-change-transform"
+              className="absolute inset-0 will-change-transform"
               style={{
                 clipPath: "inset(0 50% 0 0)",
-                transformStyle: "preserve-3d",
               }}
               animate={{
-                rotateY: isGateOpen ? -24 : 0,
-                x: isGateOpen ? "-102%" : "0%",
+                x: isGateOpen ? "-52%" : "0%",
                 opacity: isGateOpen ? 0 : 1,
               }}
               transition={{
-                duration: isGateOpen ? 1.55 : 0.45,
-                ease: [0.16, 1, 0.3, 1],
+                x: {
+                  duration: isGateOpen ? 2.4 : 0.6,
+                  ease: [0.42, 0, 0.28, 1],
+                },
                 opacity: {
-                  duration: isGateOpen ? 0.55 : 0.25,
-                  delay: isGateOpen ? 0.95 : 0,
+                  duration: isGateOpen ? 0.9 : 0.3,
+                  delay: isGateOpen ? 1.55 : 0,
+                  ease: "easeOut",
                 },
               }}
             >
@@ -1154,25 +1159,26 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
               />
             </motion.div>
 
-            {/* RIGHT SWAN WING DOOR (smoothly slides open outward on every scroll visit) */}
+            {/* RIGHT SWAN WING DOOR (travels exact +52% half-width slowly & smoothly with pure GPU slide) */}
             <motion.div
               aria-hidden="true"
-              className="absolute inset-0 origin-right will-change-transform"
+              className="absolute inset-0 will-change-transform"
               style={{
                 clipPath: "inset(0 0 0 50%)",
-                transformStyle: "preserve-3d",
               }}
               animate={{
-                rotateY: isGateOpen ? 24 : 0,
-                x: isGateOpen ? "102%" : "0%",
+                x: isGateOpen ? "52%" : "0%",
                 opacity: isGateOpen ? 0 : 1,
               }}
               transition={{
-                duration: isGateOpen ? 1.55 : 0.45,
-                ease: [0.16, 1, 0.3, 1],
+                x: {
+                  duration: isGateOpen ? 2.4 : 0.6,
+                  ease: [0.42, 0, 0.28, 1],
+                },
                 opacity: {
-                  duration: isGateOpen ? 0.55 : 0.25,
-                  delay: isGateOpen ? 0.95 : 0,
+                  duration: isGateOpen ? 0.9 : 0.3,
+                  delay: isGateOpen ? 1.55 : 0,
+                  ease: "easeOut",
                 },
               }}
             >
