@@ -241,18 +241,167 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
             NOVEMBER
           </span>
 
-          <div className="flex w-full items-center justify-center gap-[12px]">
-            <span className="flex-1 text-right font-[family-name:var(--font-cinzel)] text-[11px] font-bold leading-[1.5] tracking-[0.18em] text-[#731924] uppercase">
-              THU
-            </span>
-            <span className="h-[20px] w-[1px] bg-[#C5A059] opacity-65" />
-            <span className="px-[4px] font-[family-name:var(--font-display)] text-[2.15rem] font-bold leading-none text-[#731924]">
-              26
-            </span>
-            <span className="h-[20px] w-[1px] bg-[#C5A059] opacity-65" />
-            <span className="flex-1 text-left font-[family-name:var(--font-cinzel)] text-[11px] font-bold leading-[1.5] tracking-[0.18em] text-[#731924]">
-              2026
-            </span>
+          {/* Royal gilded medallion date lockup (THU · 26 · 2026) */}
+          <div className="my-[3px] flex w-full max-w-[310px] items-center justify-center gap-[10px]">
+            {/* Left double-hairline filigree wing: THU */}
+            <div className="flex flex-1 flex-col items-end">
+              <div className="flex w-full items-center justify-end gap-[4px]">
+                <span
+                  aria-hidden="true"
+                  className="h-[0.8px] flex-1"
+                  style={{
+                    background:
+                      "linear-gradient(to right, transparent 0%, rgba(197,160,89,0.78) 100%)",
+                  }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="text-[5px] leading-none text-[#C5A059]"
+                >
+                  ◆
+                </span>
+              </div>
+              <span className="py-[5px] pr-[3px] font-[family-name:var(--font-cinzel)] text-[11px] font-bold leading-none tracking-[0.26em] text-[#731924] uppercase">
+                THU
+              </span>
+              <div className="flex w-full items-center justify-end gap-[4px]">
+                <span
+                  aria-hidden="true"
+                  className="h-[0.8px] flex-1"
+                  style={{
+                    background:
+                      "linear-gradient(to right, transparent 0%, rgba(197,160,89,0.78) 100%)",
+                  }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="text-[5px] leading-none text-[#C5A059]"
+                >
+                  ◆
+                </span>
+              </div>
+            </div>
+
+            {/* Center jewel: antique-gold scalloped crest medallion cradling 26 */}
+            <div className="relative flex h-[62px] w-[62px] shrink-0 items-center justify-center">
+              {/* Soft warm halo */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-[4px] rounded-full"
+                style={{
+                  background:
+                    "radial-gradient(circle, rgba(226,198,132,0.34) 0%, rgba(226,198,132,0) 70%)",
+                }}
+              />
+
+              {/* Rotating dashed outer gold filigree ring */}
+              <motion.svg
+                aria-hidden="true"
+                viewBox="0 0 80 80"
+                className="pointer-events-none absolute inset-0 h-full w-full"
+                animate={{ rotate: 360 }}
+                transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
+              >
+                <circle
+                  cx="40"
+                  cy="40"
+                  r="37"
+                  fill="none"
+                  stroke="#C5A059"
+                  strokeWidth="0.9"
+                  strokeDasharray="2 3.2"
+                  strokeOpacity="0.72"
+                />
+                <circle cx="40" cy="3" r="1.7" fill="#C5A059" />
+                <circle cx="77" cy="40" r="1.7" fill="#C5A059" />
+                <circle cx="40" cy="77" r="1.7" fill="#C5A059" />
+                <circle cx="3" cy="40" r="1.7" fill="#C5A059" />
+              </motion.svg>
+
+              {/* Inner gilded diamond-cut bezel */}
+              <span
+                aria-hidden="true"
+                className="absolute inset-[5px] rounded-full border border-[#C5A059]/85 shadow-[inset_0_0_12px_rgba(197,160,89,0.22),0_4px_14px_rgba(115,25,36,0.12)]"
+                style={{
+                  background:
+                    "radial-gradient(circle at 38% 28%, #FFFDF8 0%, #F9F0DE 62%, #EFE0C2 100%)",
+                }}
+              />
+
+              {/* Delicate inner ring */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-[8.5px] rounded-full border border-[#C5A059]/35"
+              />
+
+              {/* Subtle sweeping champagne sheen across the medallion */}
+              <motion.span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-[5px] overflow-hidden rounded-full"
+              >
+                <motion.span
+                  className="block h-full w-full"
+                  style={{
+                    background:
+                      "linear-gradient(120deg, transparent 30%, rgba(255,248,224,0.72) 50%, transparent 70%)",
+                    backgroundSize: "240% 240%",
+                  }}
+                  animate={{
+                    backgroundPosition: ["130% center", "-130% center"],
+                  }}
+                  transition={{
+                    repeat: Infinity,
+                    duration: 5.8,
+                    ease: "linear",
+                    delay: 0.8,
+                  }}
+                />
+              </motion.span>
+
+              {/* Embossed crimson numeral 26 */}
+              <span className="relative z-10 -translate-y-[1px] font-[family-name:var(--font-display)] text-[1.95rem] font-bold leading-none tracking-[0.02em] text-[#731924] drop-shadow-[0_1px_0_rgba(255,252,244,0.9)]">
+                26
+              </span>
+            </div>
+
+            {/* Right double-hairline filigree wing: 2026 */}
+            <div className="flex flex-1 flex-col items-start">
+              <div className="flex w-full items-center justify-start gap-[4px]">
+                <span
+                  aria-hidden="true"
+                  className="text-[5px] leading-none text-[#C5A059]"
+                >
+                  ◆
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="h-[0.8px] flex-1"
+                  style={{
+                    background:
+                      "linear-gradient(to left, transparent 0%, rgba(197,160,89,0.78) 100%)",
+                  }}
+                />
+              </div>
+              <span className="py-[5px] pl-[3px] font-[family-name:var(--font-cinzel)] text-[11px] font-bold leading-none tracking-[0.24em] text-[#731924] uppercase">
+                2026
+              </span>
+              <div className="flex w-full items-center justify-start gap-[4px]">
+                <span
+                  aria-hidden="true"
+                  className="text-[5px] leading-none text-[#C5A059]"
+                >
+                  ◆
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="h-[0.8px] flex-1"
+                  style={{
+                    background:
+                      "linear-gradient(to left, transparent 0%, rgba(197,160,89,0.78) 100%)",
+                  }}
+                />
+              </div>
+            </div>
           </div>
 
           <span className="mt-[2px] font-[family-name:var(--font-cormorant)] text-[13px] font-semibold leading-[1.5] tracking-[0.16em] text-[#8B6834] uppercase">

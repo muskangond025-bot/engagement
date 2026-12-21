@@ -123,10 +123,10 @@ function DoveLandingOnRings({ isOpen }: { isOpen: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none relative -mx-5 mb-4 mt-1 w-[calc(100%+40px)] select-none overflow-hidden sm:-mx-8 sm:w-[calc(100%+64px)]"
-      style={{ aspectRatio: "736 / 540" }}
+      className="pointer-events-none relative -mx-5 mb-3 w-[calc(100%+40px)] select-none overflow-hidden sm:-mx-8 sm:w-[calc(100%+64px)]"
+      style={{ aspectRatio: "736 / 572" }}
     >
-      {/* 1. Base layer: FULL-WIDTH pearl & diamond golden wedding rings (text-free, seamless blend) */}
+      {/* 1. Base layer: FULL-WIDTH pearl & diamond golden wedding rings (flush to top, trims only the 22px empty PNG margin) */}
       <motion.div
         initial={{ opacity: 0, y: 10, scale: 0.98 }}
         animate={
@@ -631,12 +631,12 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
               scale: isGateOpen ? 1 : 0.96,
             }}
             transition={{ duration: 0.9, delay: isGateOpen ? 0.3 : 0, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-20 overflow-hidden rounded-[28px] border border-[#C5A059]/65 bg-[#FCF5F1] px-5 pb-7 pt-6 shadow-[0_22px_54px_rgba(115,25,36,0.16)] sm:px-8 sm:pb-8 sm:pt-7"
+            className="relative z-20 overflow-hidden rounded-[28px] border border-[#C5A059]/65 bg-[#FCF5F1] px-5 pb-7 pt-0 shadow-[0_22px_54px_rgba(115,25,36,0.16)] sm:px-8 sm:pb-8 sm:pt-0"
           >
             {/* Inner gilded hairline frame + corner pearl beads echoing Stage 5 */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-2.5 rounded-[22px] border border-[#D7AE63]/45"
+              className="pointer-events-none absolute inset-2.5 z-[25] rounded-[22px] border border-[#D7AE63]/45"
             />
             {[
               "top-2 left-2",
@@ -647,7 +647,7 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
               <span
                 key={pos}
                 aria-hidden="true"
-                className={`pointer-events-none absolute ${pos} h-2 w-2 rounded-full border border-[#C5A059]/70 bg-[#FFF9F2] shadow-sm`}
+                className={`pointer-events-none absolute z-[25] ${pos} h-2 w-2 rounded-full border border-[#C5A059]/70 bg-[#FFF9F2] shadow-sm`}
               />
             ))}
 
@@ -658,21 +658,21 @@ export function RsvpSection({ events = DEFAULT_EVENTS }: RsvpSectionProps) {
                 onClick={handleCloseGate}
                 title="Replay swan gatefold"
                 aria-label="Close swan doors and replay animation"
-                className="absolute right-4 top-4 z-20 inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#C5A059]/45 bg-[#FAF2EC] px-2.5 py-1 font-[family-name:var(--font-cinzel)] text-[9px] font-bold tracking-[0.14em] text-[#8B6834] uppercase transition hover:border-[#731924] hover:text-[#731924]"
+                className="absolute right-4 top-4 z-30 inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#C5A059]/55 bg-[#FAF2EC]/85 px-2.5 py-1 font-[family-name:var(--font-cinzel)] text-[9px] font-bold tracking-[0.14em] text-[#8B6834] uppercase backdrop-blur-sm transition hover:border-[#731924] hover:text-[#731924]"
               >
                 <RotateCcw className="h-2.5 w-2.5" />
                 Gate
               </button>
             )}
 
-            {/* Top Filigree Crest */}
-            <div className="relative z-10 mb-1">
-              <FiligreeCrest />
-            </div>
-
-            {/* Animated Dove Flying In to Land on Golden Wedding Rings */}
+            {/* Animated Dove Flying In over Full-Bleed Golden Wedding Rings */}
             <div className="relative z-10">
               <DoveLandingOnRings isOpen={isGateOpen} />
+            </div>
+
+            {/* Top Filigree Crest */}
+            <div className="relative z-10 mb-2">
+              <FiligreeCrest />
             </div>
 
             {/* Header Block */}
