@@ -167,17 +167,30 @@
   background:
     linear-gradient(
       to bottom,
-      color-mix(in srgb, var(--peacock-bg) 52%, transparent) 0%,
+      color-mix(in srgb, var(--peacock-bg) 34%, transparent) 0%,
       transparent 14%
+    ),
+    radial-gradient(
+      ellipse 78% 42% at 50% 68%,
+      rgba(248, 243, 234, 0.42) 0%,
+      rgba(248, 243, 234, 0.22) 55%,
+      transparent 100%
     ),
     linear-gradient(
       to top,
       #f8f3ea 0%,
-      rgba(248, 243, 234, 0.96) 24%,
-      rgba(248, 243, 234, 0.86) 40%,
-      color-mix(in srgb, var(--peacock-bg) 42%, transparent) 55%,
-      transparent 68%
+      rgba(248, 243, 234, 0.62) 10%,
+      rgba(248, 243, 234, 0.26) 28%,
+      transparent 52%
     );
+}
+
+/* Crisp warm-ivory halo so typography stays effortlessly legible over translucent feathers */
+.hero-text-halo {
+  text-shadow:
+    0 1px 10px rgba(252, 248, 240, 0.96),
+    0 0 22px rgba(252, 248, 240, 0.88),
+    0 0 4px rgba(255, 253, 248, 0.95);
 }
 
 .peacock-hero .rv {

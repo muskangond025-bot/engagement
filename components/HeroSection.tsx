@@ -77,7 +77,7 @@ function ShimmerCoupleName({
   return (
     <span className="relative block leading-none">
       <span
-        className="relative z-[1] block font-[family-name:var(--font-cinzel)] font-normal leading-none tracking-[0.08em] text-[#731924] uppercase"
+        className="hero-text-halo relative z-[1] block font-[family-name:var(--font-cinzel)] font-medium leading-none tracking-[0.08em] text-[#66121C] uppercase"
         style={{ fontSize }}
       >
         {name}
@@ -344,7 +344,7 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
         padding: "clamp(310px, 42svh, 400px) 16px 52px",
       }}
     >
-      {/* Full-bleed animated peacock background video (no loop: holds final open-fan frame) */}
+      {/* Full-bleed animated peacock background video (dreamy translucent blend, holds final open-fan frame) */}
       <video
         ref={videoRef}
         src={VIDEO_SRC}
@@ -352,8 +352,8 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
         playsInline
         preload="auto"
         crossOrigin="anonymous"
-        className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover"
-        style={{ objectPosition: "50% 34%" }}
+        className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover opacity-[0.82]"
+        style={{ objectPosition: "50% 38%" }}
       />
 
       {/* Giant serif word optically BEHIND the bird via mix-blend-mode: darken */}
@@ -401,7 +401,7 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
       <div className="relative z-20 flex w-full max-w-[360px] flex-col items-center">
         {/* 1. Eyebrow */}
         <p
-          className="rv mb-[2px] font-[family-name:var(--font-cinzel)] text-[11px] font-bold leading-[1.5] tracking-[0.30em] text-[#8B6834] uppercase"
+          className="rv hero-text-halo mb-[2px] font-[family-name:var(--font-cinzel)] text-[11px] font-bold leading-[1.5] tracking-[0.30em] text-[#5E4118] uppercase"
           style={{ "--d": 0 } as React.CSSProperties}
         >
           THE WEDDING OF
@@ -435,7 +435,7 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
               background: "linear-gradient(to right, transparent, #C5A059)",
             }}
           />
-          <span className="-translate-y-[2px] font-[family-name:var(--font-cormorant)] text-[1.8rem] italic font-normal leading-[0.8] text-[#8B6834]">
+          <span className="hero-text-halo -translate-y-[2px] font-[family-name:var(--font-cormorant)] text-[1.85rem] italic font-semibold leading-[0.8] text-[#5E4118]">
             &amp;
           </span>
           <span
@@ -457,7 +457,7 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
 
         {/* 6. Subtitle */}
         <p
-          className="rv mb-[2px] mt-[3px] font-[family-name:var(--font-cinzel)] text-[9.5px] font-bold leading-[1.5] tracking-[0.30em] text-[#8B6834] uppercase"
+          className="rv hero-text-halo mb-[2px] mt-[3px] font-[family-name:var(--font-cinzel)] text-[9.5px] font-bold leading-[1.5] tracking-[0.30em] text-[#5E4118] uppercase"
           style={{ "--d": 5 } as React.CSSProperties}
         >
           ARE GETTING MARRIED
@@ -476,7 +476,7 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
           className="rv mb-[2px] mt-[1px] flex w-full max-w-[320px] flex-col items-center justify-center"
           style={{ "--d": 6 } as React.CSSProperties}
         >
-          <span className="mb-[2px] font-[family-name:var(--font-cinzel)] text-[10.5px] font-bold leading-[1.5] tracking-[0.32em] text-[#8B6834] uppercase">
+          <span className="hero-text-halo mb-[2px] font-[family-name:var(--font-cinzel)] text-[10.5px] font-bold leading-[1.5] tracking-[0.32em] text-[#5E4118] uppercase">
             NOVEMBER
           </span>
 
@@ -500,7 +500,7 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
                   ◆
                 </span>
               </div>
-              <span className="py-[5px] pr-[3px] font-[family-name:var(--font-cinzel)] text-[11px] font-bold leading-none tracking-[0.26em] text-[#731924] uppercase">
+              <span className="hero-text-halo py-[5px] pr-[3px] font-[family-name:var(--font-cinzel)] text-[11px] font-bold leading-none tracking-[0.26em] text-[#66121C] uppercase">
                 THU
               </span>
               <div className="flex w-full items-center justify-end gap-[4px]">
@@ -615,7 +615,7 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
                   }}
                 />
               </div>
-              <span className="py-[5px] pl-[3px] font-[family-name:var(--font-cinzel)] text-[11px] font-bold leading-none tracking-[0.24em] text-[#731924] uppercase">
+              <span className="hero-text-halo py-[5px] pl-[3px] font-[family-name:var(--font-cinzel)] text-[11px] font-bold leading-none tracking-[0.24em] text-[#66121C] uppercase">
                 2026
               </span>
               <div className="flex w-full items-center justify-start gap-[4px]">
@@ -637,7 +637,7 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
             </div>
           </div>
 
-          <span className="mt-[2px] font-[family-name:var(--font-cormorant)] text-[13px] font-semibold leading-[1.5] tracking-[0.16em] text-[#8B6834] uppercase">
+          <span className="hero-text-halo mt-[2px] font-[family-name:var(--font-cormorant)] text-[13.5px] font-bold leading-[1.5] tracking-[0.16em] text-[#5E4118] uppercase">
             11:00 AM ONWARDS
           </span>
         </div>
@@ -652,16 +652,17 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
               viewBox="0 0 24 24"
               width="14"
               height="14"
-              fill="#8B6834"
+              fill="#5E4118"
               aria-hidden="true"
+              className="drop-shadow-[0_0_6px_rgba(252,248,240,0.95)]"
             >
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
             </svg>
           </div>
-          <p className="mb-[1px] font-[family-name:var(--font-cinzel)] text-[1.1rem] font-semibold leading-[1.15] tracking-[0.06em] text-[#731924] uppercase">
+          <p className="hero-text-halo mb-[1px] font-[family-name:var(--font-cinzel)] text-[1.1rem] font-bold leading-[1.15] tracking-[0.06em] text-[#66121C] uppercase">
             SRI NARAYANA VANAM
           </p>
-          <p className="font-[family-name:var(--font-cinzel)] text-[10px] font-bold leading-[1.15] tracking-[0.18em] text-[#8B6834] uppercase">
+          <p className="hero-text-halo font-[family-name:var(--font-cinzel)] text-[10px] font-bold leading-[1.15] tracking-[0.18em] text-[#5E4118] uppercase">
             HYDERABAD, TELANGANA
           </p>
         </div>
@@ -679,7 +680,7 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
           transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
           className="flex flex-col items-center gap-[2px]"
         >
-          <span className="font-[family-name:var(--font-cinzel)] text-[9.5px] font-bold tracking-[0.24em] text-[#8B6834] opacity-80 uppercase">
+          <span className="hero-text-halo font-[family-name:var(--font-cinzel)] text-[9.5px] font-bold tracking-[0.24em] text-[#5E4118] uppercase">
             SCROLL
           </span>
           <svg
@@ -687,10 +688,9 @@ export function HeroSection({ isRevealed, onScrollNext }: HeroSectionProps) {
             width="12"
             height="7"
             fill="none"
-            stroke="#8B6834"
-            strokeWidth="1.5"
+            stroke="#5E4118"
+            strokeWidth="1.7"
             strokeLinecap="round"
-            style={{ opacity: 0.8 }}
             aria-hidden="true"
           >
             <path d="M1 1.5 L8 8 L15 1.5" />
